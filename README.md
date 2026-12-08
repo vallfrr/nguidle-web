@@ -7,28 +7,30 @@ The server delivers the build and stores a personal save profile.
 
 ## Docker Compose
 
-1. Download [`compose.yaml`](compose.yaml) into an empty folder. Cloning the repository is not needed.
-2. Next to it, create a file named `.env` with one line:
-   `NGU_GAME_DATA=` followed by the full path of your Steam Windows 1.260 `NGU IDLE` folder (the one
-   that contains `NGUIdle.exe` and `NGUIdle_Data`).
-3. Run `docker compose up -d` and open
-   [http://localhost:8080](http://localhost:8080) when the service is healthy.
+1. Copy your Steam Windows 1.260 `NGU IDLE` folder (the one that contains `NGUIdle.exe` and
+   `NGUIdle_Data`) to the server.
+2. Download [`compose.yaml`](compose.yaml) into that folder. Nothing else is needed.
+3. In that folder, run `docker compose up -d` and open `http://<server address>:8080` when the
+   service is healthy.
 
-To update, run `docker compose pull` and then `docker compose up -d`. To build the image from a
-checkout instead, run `docker compose -f compose.yaml -f compose.build.yaml up --build`.
+Every setting is in `compose.yaml` with its default after `:-`; edit it there. To keep the game
+elsewhere, change the default of `NGU_GAME_DATA`. To update, run `docker compose pull` and then
+`docker compose up -d`. To build the image from a checkout instead, run
+`docker compose -f compose.yaml -f compose.build.yaml up --build`.
 
 The container checks 115 SHA-256 hashes on the read-only game mount,
 validates a private snapshot, extracts the assets and builds the WebAssembly
 module. It waits if the installation is incomplete or unsupported. Follow
 progress with `docker compose logs -f game`.
 
-The `build-cache` volume contains generated files. The `saves` volume
-contains the SQLite profile. Before the first save of each day, the server
-copies the profile to `backups/` in that volume and keeps the last 14 days.
-`docker compose down -v` deletes the volumes and the saves with them. To keep
-a copy outside Docker, run `docker compose cp game:/profile/backups ./backups`
-or export individual saves in the game. To restore a day, stop the service,
-copy that file over `/profile/browser-profile.sqlite3` and start it again. Set
+The saves are in the `saves` folder next to `compose.yaml` (`NGU_SAVES`), owned by
+the owner of the game folder. Stopping, removing or updating the container,
+`docker compose down -v` and a power cut leave it intact. Before the first save
+of each day, the server copies the profile to `saves/backups/` and keeps the
+last 14 days. Copy the `saves` folder to back it up, or export individual saves
+in the game. To restore a day, run `docker compose stop`, copy that file over
+`saves/browser-profile.sqlite3` and run `docker compose start`. The
+`build-cache` volume only holds generated files and is rebuilt if deleted. Set
 `NGU_FETCH_MILESTONE_ICONS=0` to skip the optional icon downloads. Achievement
 names and conditions remain available.
 
@@ -87,12 +89,12 @@ saves. Never forward its port to the internet. To play away from home, the
 simplest safe choice is [Tailscale](https://tailscale.com) on the server and
 on each device, then open `http://<server Tailscale IP>:8080`.
 
-For trusted LAN or Tailscale access, set `NGU_BIND_ADDRESS` (or
-`-BindAddress` in the launcher) to the interface address, or `0.0.0.0` for
-all interfaces. Clients that can reach the service share the personal profile.
+Compose listens on all interfaces by default. To limit it, set `NGU_BIND_ADDRESS`
+(or `-BindAddress` in the launcher, which defaults to loopback) to one interface
+address, or `127.0.0.1` for this computer only. Clients that can reach the service share the personal profile.
 The server answers IP addresses, `localhost` and single-word names such as
 `http://nas:8080`. Add any other name, such as a domain, to `NGU_HOSTNAMES`
-in `.env` (comma-separated). This stops a foreign website from reaching the
+in `compose.yaml` (comma-separated). This stops a foreign website from reaching the
 saves through your browser (DNS rebinding). For a personal domain,
 configure TLS and access control in Nginx and preserve the incoming Host.
 The server warns at startup when the published address is outside loopback.
