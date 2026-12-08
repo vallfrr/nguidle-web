@@ -7,14 +7,15 @@ The server delivers the build and stores a personal save profile.
 
 ## Docker Compose
 
-1. Clone this repository. Cargo fetches the engine tag recorded in `engine.tag` at the revision
-   committed in `Cargo.lock`. The image build fetches the matching engine
-   revision, checks it and builds its data preparation program.
-2. Copy `.env.example` to `.env` in `nguidle-web/`. Set `NGU_GAME_DATA` to
-   the absolute path of your Steam Windows 1.260 `NGU IDLE` folder (the one
+1. Download [`compose.yaml`](compose.yaml) into an empty folder. Cloning the repository is not needed.
+2. Next to it, create a file named `.env` with one line:
+   `NGU_GAME_DATA=` followed by the full path of your Steam Windows 1.260 `NGU IDLE` folder (the one
    that contains `NGUIdle.exe` and `NGUIdle_Data`).
-3. Run `docker compose up --build` and open
+3. Run `docker compose up -d` and open
    [http://localhost:8080](http://localhost:8080) when the service is healthy.
+
+To update, run `docker compose pull` and then `docker compose up -d`. To build the image from a
+checkout instead, run `docker compose -f compose.yaml -f compose.build.yaml up --build`.
 
 The container checks 115 SHA-256 hashes on the read-only game mount,
 validates a private snapshot, extracts the assets and builds the WebAssembly

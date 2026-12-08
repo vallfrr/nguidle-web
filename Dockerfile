@@ -20,6 +20,7 @@ COPY Cargo.toml Cargo.lock engine.py engine.tag ./
 RUN python3 -B engine.py --stage-source /engine  && cargo build --locked --release --manifest-path /engine/Cargo.toml -p ngu-prep --bin ngu-prepare
 
 FROM debian:bookworm-slim
+LABEL org.opencontainers.image.source="https://github.com/vallfrr/nguidle-web"
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates git npm python3 python3-venv util-linux \
  && rm -rf /var/lib/apt/lists/*
