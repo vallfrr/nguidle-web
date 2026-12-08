@@ -3,8 +3,13 @@ set -eu
 
 cd /app
 if [ "$(id -u)" = 0 ]; then
-    # Run as the owner of the saves folder; a folder Docker just created (root) goes to the game's user.
-    [ "$(stat -c %u /profile)" != 0 ] || chown 10001:10001 /profile || true
+    # Run as the owner of the saves folder. A folder Docker just created (root) is given to the
+    # owner of the game folder, so the saves stay yours to copy, or to the game's user.
+    if [ "$(stat -c %u /profile)" = 0 ]; then
+        owner=$(stat -c %u:%g /game-data)
+        [ "${owner%%:*}" != 0 ] || owner=10001:10001
+        chown "$owner" /profile || true
+    fi
     uid=$(stat -c %u /profile) gid=$(stat -c %g /profile)
     [ "$uid" != 0 ] || { uid=10001; gid=10001; }
     [ "$(stat -c %u /work)" = "$uid" ] || chown -R "$uid:$gid" /work
