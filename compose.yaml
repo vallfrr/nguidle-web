@@ -1,6 +1,6 @@
 services:
   game:
-    build: .
+    image: ghcr.io/vallfrr/nguidle-web:${NGU_VERSION:-latest}
     init: true
     restart: unless-stopped
     mem_limit: ${NGU_MEMORY_LIMIT:-4g}

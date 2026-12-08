@@ -1,0 +1,6 @@
+# Build the image from this checkout instead of downloading it:
+# docker compose -f compose.yaml -f compose.build.yaml up --build
+services:
+  game:
+    image: nguidle-web:local
+    build: .
