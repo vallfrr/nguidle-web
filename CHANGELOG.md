@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Compose needs no `.env`: put `compose.yaml` in the game folder. Saves go to a `saves` folder next to it, owned by the game folder's owner, so `down -v`, removing the container or the image keep them. Listen on all interfaces by default. SQLite writes use `synchronous = FULL`.
+
 - Keep a daily copy of the save profile for 14 days, answer only IP addresses, `localhost`, single-word names and `NGU_HOSTNAMES` (DNS rebinding), and run the Compose service read-only without capabilities.
 - Publish a ready-made image to `ghcr.io/vallfrr/nguidle-web` on version tags; show the real save dates.
 

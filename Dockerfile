@@ -42,6 +42,6 @@ RUN python3 -B engine.py --stage tools \
  && chown -R ngu:ngu /app /work /profile
 
 ENV PATH="/opt/ngu-python/bin:${PATH}"
-USER ngu
+# The entrypoint starts as root only to adopt the saves folder, then runs as its owner.
 EXPOSE 8080
 ENTRYPOINT ["sh", "/app/web/entrypoint.sh"]
