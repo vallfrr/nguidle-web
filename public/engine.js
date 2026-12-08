@@ -1,4 +1,15 @@
 import { WASI, File as MemoryFile, Directory, PreopenDirectory, OpenFile, ConsoleStdout } from "/vendor/index.js";
+import { Filestat } from "/vendor/wasi_defs.js";
+
+// The shim writes the three times of a file stat at offsets 38, 46 and 52. WASI reads
+// them at 40, 48 and 56, so every save looked as if it dated from 1970.
+const writeStat = Filestat.prototype.write_bytes;
+Filestat.prototype.write_bytes = function (view, ptr) {
+  writeStat.call(this, view, ptr);
+  view.setBigUint64(ptr + 40, this.atim, true);
+  view.setBigUint64(ptr + 48, this.mtim, true);
+  view.setBigUint64(ptr + 56, this.ctim, true);
+};
 
 const encode = new TextEncoder();
 const decode = new TextDecoder();

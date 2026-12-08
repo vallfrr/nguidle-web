@@ -49,6 +49,8 @@ def load(page, slot, touch=False):
     for x, y in [(333, 485), (488, 261 + 59 * (slot - 1)), (1091, 413), (398, 673)]:
         click(position={"x": x * scale, "y": y * scale})
         page.wait_for_timeout(450)
+        shown = [text for _, text in page.evaluate("() => hoverTest([]).text")]
+        assert not any("1970-" in text for text in shown), "a save lost its date"
 
 
 with sync_playwright() as playwright:
