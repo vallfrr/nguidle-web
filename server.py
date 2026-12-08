@@ -135,6 +135,11 @@ class Handler(BaseHTTPRequestHandler):
         except (ConnectionError, TimeoutError):
             self.close_connection = True
 
+    def log_error(self, format, *args):
+        # A browser's idle kept-alive connection reaching the socket timeout is not an error.
+        if not format.startswith("Request timed out"):
+            super().log_error(format, *args)
+
     def log_request(self, code="-", size="-"):
         if self.path != "/api/status" or code != 200:
             super().log_request(code, size)
