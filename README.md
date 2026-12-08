@@ -23,8 +23,12 @@ module. It waits if the installation is incomplete or unsupported. Follow
 progress with `docker compose logs -f game`.
 
 The `build-cache` volume contains generated files. The `saves` volume
-contains the SQLite profile. Back up the saves volume while the container is
-stopped, or export individual saves in the game. Set
+contains the SQLite profile. Before the first save of each day, the server
+copies the profile to `backups/` in that volume and keeps the last 14 days.
+`docker compose down -v` deletes the volumes and the saves with them. To keep
+a copy outside Docker, run `docker compose cp game:/profile/backups ./backups`
+or export individual saves in the game. To restore a day, stop the service,
+copy that file over `/profile/browser-profile.sqlite3` and start it again. Set
 `NGU_FETCH_MILESTONE_ICONS=0` to skip the optional icon downloads. Achievement
 names and conditions remain available.
 
@@ -78,9 +82,18 @@ the original files.
 
 ## LAN and personal reverse proxy
 
+The service has no password: anyone who can reach it can play and change the
+saves. Never forward its port to the internet. To play away from home, the
+simplest safe choice is [Tailscale](https://tailscale.com) on the server and
+on each device, then open `http://<server Tailscale IP>:8080`.
+
 For trusted LAN or Tailscale access, set `NGU_BIND_ADDRESS` (or
-`-BindAddress` in the launcher) to the interface address. Clients that can
-reach the service share the personal profile. For a personal domain,
+`-BindAddress` in the launcher) to the interface address, or `0.0.0.0` for
+all interfaces. Clients that can reach the service share the personal profile.
+The server answers IP addresses, `localhost` and single-word names such as
+`http://nas:8080`. Add any other name, such as a domain, to `NGU_HOSTNAMES`
+in `.env` (comma-separated). This stops a foreign website from reaching the
+saves through your browser (DNS rebinding). For a personal domain,
 configure TLS and access control in Nginx and preserve the incoming Host.
 The server warns at startup when the published address is outside loopback.
 The HTTP origin check does not authenticate users. Keep the backend bound

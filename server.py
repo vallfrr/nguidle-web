@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ipaddress import ip_address
 import json
 import mimetypes
+import os
 from pathlib import Path
 import re
 import shutil
@@ -88,8 +89,18 @@ class Handler(BaseHTTPRequestHandler):
         except (OSError, sqlite3.Error):
             self.respond(503, b"Save server unavailable.")
 
+    def trusted_host(self):
+        # Blocks DNS rebinding: a foreign site's domain must not reach the saves.
+        if trusted_host(self.headers.get("Host", "")):
+            return True
+        self.close_connection = True
+        self.respond(421, b"Unknown address. Add this host name to NGU_HOSTNAMES to open the game with it.")
+        return False
+
     def do_GET(self):
         path = urlsplit(self.path).path
+        if not self.trusted_host():
+            return
         try:
             if path in STATIC:
                 self.download(PUBLIC / STATIC[path])
@@ -110,6 +121,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
+        if not self.trusted_host():
+            return
         if not self.same_origin():
             self.close_connection = True
             self.respond(403, b"Open the game from the same address to change saves.")
@@ -152,6 +165,20 @@ def is_loopback(address):
         return ip_address(address.strip("[]")).is_loopback
     except ValueError:
         return False
+
+
+def trusted_host(host, extra=None):
+    """IP addresses, localhost and single-label LAN names, plus names listed in NGU_HOSTNAMES."""
+    if extra is None:
+        extra = os.environ.get("NGU_HOSTNAMES", "")
+    name = urlsplit("//" + host).hostname or ""
+    try:
+        ip_address(name)
+        return True
+    except ValueError:
+        pass
+    allowed = {item.strip().casefold() for item in extra.split(",") if item.strip()}
+    return bool(name) and ("." not in name or name.endswith(".localhost") or name in allowed)
 
 
 def main():

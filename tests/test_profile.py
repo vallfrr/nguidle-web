@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from profile_store import LEASE_SECONDS, Profile, Rejected
-from server import is_loopback
+from server import is_loopback, trusted_host
 
 
 class BindingTests(unittest.TestCase):
@@ -16,6 +16,12 @@ class BindingTests(unittest.TestCase):
             self.assertTrue(is_loopback(address), address)
         for address in ("0.0.0.0", "192.168.0.20", "[::]", "example.test"):
             self.assertFalse(is_loopback(address), address)
+
+    def test_foreign_domains_cannot_reach_the_server(self):
+        for host in ("localhost:8080", "127.0.0.1", "192.168.1.5:8080", "[::1]:8080", "nas", "game.localhost", "play.example.com"):
+            self.assertTrue(trusted_host(host, "play.example.com"), host)
+        for host in ("", "evil.example", "192.168.1.5.evil.example", "play.example.com.evil"):
+            self.assertFalse(trusted_host(host, "play.example.com"), host)
 
 
 class ProfileTests(unittest.TestCase):
@@ -141,6 +147,20 @@ class ProfileTests(unittest.TestCase):
             (location / "slots/slot-1.txt").write_bytes(b"first\r\nsecond\r\n")
             self.profile = Profile(location)
             self.assertEqual(self.query("profile")["files"]["slots/slot-1.txt"].encode(), b"first\r\nsecond\r\n")
+
+    def test_the_days_first_write_keeps_the_previous_profile_and_old_copies_expire(self):
+        backups = self.location / "backups"
+        backups.mkdir()
+        for day in range(1, 20):
+            (backups / f"profile-2026-01-{day:02}.sqlite3").write_bytes(b"")
+        self.write("before")
+        revision = self.query("profile")["revisions"]["slots/slot-1.txt"]
+        self.write("after", revision)  # same day: the copy is not replaced
+        copies = sorted(backups.glob("profile-*.sqlite3"))
+        self.assertEqual(len(copies), 14)
+        restored = Profile.__new__(Profile)
+        restored.database = copies[-1]
+        self.assertNotIn("slots/slot-1.txt", restored._query("profile", "desktop", {})["files"])
 
 
 if __name__ == "__main__":

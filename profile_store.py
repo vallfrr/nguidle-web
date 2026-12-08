@@ -4,6 +4,7 @@ from contextlib import closing
 import hashlib
 import json
 import sqlite3
+import sys
 import time
 
 KEYS = tuple(f"slots/slot-{i}.txt" for i in range(1, 6)) + (
@@ -11,6 +12,7 @@ KEYS = tuple(f"slots/slot-{i}.txt" for i in range(1, 6)) + (
 )
 MAX_SAVE = 16 * 1024 * 1024
 LEASE_SECONDS = 120
+BACKUP_DAYS = 14
 
 
 class Rejected(ValueError):
@@ -48,6 +50,28 @@ class Profile:
         return sqlite3.connect(self.database, timeout=10)
 
     def query(self, action, owner, request):
+        if action in ("write", "autosave"):
+            try:
+                self.backup()  # before the day's first change, so a bad write stays recoverable
+            except (OSError, sqlite3.Error) as error:
+                print(f"Warning: daily save backup failed: {error}", file=sys.stderr, flush=True)
+        return self._query(action, owner, request)
+
+    def backup(self):
+        """Keep one copy of the profile per day for the last BACKUP_DAYS days, next to it."""
+        folder = self.database.parent / "backups"
+        target = folder / f"profile-{time.strftime('%Y-%m-%d')}.sqlite3"
+        if target.exists():
+            return
+        folder.mkdir(exist_ok=True)
+        pending = target.with_suffix(".pending")
+        with closing(self.connect()) as source, closing(sqlite3.connect(pending)) as copy:
+            source.backup(copy)
+        pending.replace(target)
+        for old in sorted(folder.glob("profile-*.sqlite3"))[:-BACKUP_DAYS]:
+            old.unlink()
+
+    def _query(self, action, owner, request):
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             now = time.time()

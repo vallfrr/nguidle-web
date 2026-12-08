@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Keep a daily copy of the save profile for 14 days, answer only IP addresses, `localhost`, single-word names and `NGU_HOSTNAMES` (DNS rebinding), and run the Compose service read-only without capabilities.
+- Publish a ready-made image to `ghcr.io/vallfrr/nguidle-web` on version tags; show the real save dates.
+
 - Use engine `v0.12.8` (console mode work for the consoles; the browser does not use it yet: issue nguidle-rust#82).
 - Use engine `v0.12.4`: time a hidden tab or a sleeping phone spent away is applied as the game's own offline progress when the page runs again (first frame back about 9 ms); the game's "You were offline" screen is shown only after opening a save, not after a hidden tab (engine v0.12.4). A save is now stamped with the current time before each autosave, so a reloaded page no longer counts the previous session twice.
 - Use engine `v0.12.2`: float arithmetic and `GetComponentInChildren` behave like the original game, offline progress is tested against it. A save still comes back identical to the byte (v0.12.0 and later).
