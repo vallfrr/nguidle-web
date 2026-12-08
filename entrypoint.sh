@@ -2,6 +2,14 @@
 set -eu
 
 cd /app
+if [ "$(id -u)" = 0 ]; then
+    # Run as the owner of the saves folder; a folder Docker just created (root) goes to the game's user.
+    [ "$(stat -c %u /profile)" != 0 ] || chown 10001:10001 /profile || true
+    uid=$(stat -c %u /profile) gid=$(stat -c %g /profile)
+    [ "$uid" != 0 ] || { uid=10001; gid=10001; }
+    [ "$(stat -c %u /work)" = "$uid" ] || chown -R "$uid:$gid" /work
+    exec setpriv --reuid="$uid" --regid="$gid" --clear-groups sh "$0" "$@"
+fi
 until ./ngu-prepare verify /game-data; do
     echo "Waiting for a complete, supported Steam Windows 1.260 installation."
     sleep 10

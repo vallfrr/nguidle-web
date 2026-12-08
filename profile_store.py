@@ -47,7 +47,9 @@ class Profile:
                         ))
 
     def connect(self):
-        return sqlite3.connect(self.database, timeout=10)
+        db = sqlite3.connect(self.database, timeout=10)
+        db.execute("PRAGMA synchronous = FULL")  # a power cut never loses a confirmed save
+        return db
 
     def query(self, action, owner, request):
         if action in ("write", "autosave"):

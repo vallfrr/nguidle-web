@@ -1,3 +1,9 @@
+# NGU Idle in the browser. Put this file in your "NGU IDLE" game folder (the one with NGUIdle.exe)
+# and run: docker compose up -d   then open http://<this computer's address>:8080
+#
+# Your saves are written to the "saves" folder next to this file. Stopping, removing or updating
+# the container never touches that folder (not even "docker compose down -v").
+# To change a setting, edit the value after ":-" below. Nothing else is needed.
 services:
   game:
     image: ghcr.io/vallfrr/nguidle-web:${NGU_VERSION:-latest}
@@ -6,24 +12,36 @@ services:
     read_only: true
     tmpfs: /tmp
     cap_drop: [ALL]
+    # Only used at start-up to give the saves folder to the game's user, then dropped.
+    cap_add: [CHOWN, SETUID, SETGID]
     security_opt: ["no-new-privileges:true"]
     mem_limit: ${NGU_MEMORY_LIMIT:-4g}
     memswap_limit: ${NGU_MEMORY_LIMIT:-4g}
     ports:
-      - "${NGU_BIND_ADDRESS:-127.0.0.1}:${NGU_PORT:-8080}:8080"
+      # 0.0.0.0 = reachable from the other devices of your network. There is no password:
+      # never forward this port on your router. Use 127.0.0.1 for this computer only.
+      - "${NGU_BIND_ADDRESS:-0.0.0.0}:${NGU_PORT:-8080}:8080"
     environment:
       NGU_FETCH_MILESTONE_ICONS: "${NGU_FETCH_MILESTONE_ICONS:-1}"
-      NGU_BIND_ADDRESS: "${NGU_BIND_ADDRESS:-127.0.0.1}"
+      NGU_BIND_ADDRESS: "${NGU_BIND_ADDRESS:-0.0.0.0}"
+      # Extra host names allowed to open the game, comma-separated (for example your domain).
       NGU_HOSTNAMES: "${NGU_HOSTNAMES:-}"
     volumes:
       - type: bind
-        source: "${NGU_GAME_DATA:?Set NGU_GAME_DATA to your NGU IDLE game folder}"
+        # The NGU IDLE game folder (Steam Windows 1.260). Default: the folder of this file.
+        source: "${NGU_GAME_DATA:-.}"
         target: /game-data
         read_only: true
         bind:
           create_host_path: false
+      - type: bind
+        # Your saves, plus a daily copy of the last 14 days in saves/backups.
+        source: "${NGU_SAVES:-./saves}"
+        target: /profile
+        bind:
+          create_host_path: true
+      # Generated files only, rebuilt automatically if deleted.
       - build-cache:/work
-      - saves:/profile
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3).close()"]
       interval: 15s
@@ -33,4 +51,3 @@ services:
 
 volumes:
   build-cache:
-  saves:
