@@ -1,5 +1,6 @@
 import { boot } from '/engine.js';
 import { initialProfile, saves } from '/saves.js';
+import { gameKey } from '/keys.js';
 
 const byId = (id) => document.getElementById(id);
 const canvas = byId("game");
@@ -135,7 +136,7 @@ canvas.addEventListener("keydown", (event) => {
   }
   if (event.key === "Tab" || event.key.startsWith("F") && event.key.length > 1) return;
   if (event.ctrlKey && event.key !== "Control") return;
-  const key = heldKeys.get(event.code) ?? { key: event.key, right: event.location === 2 };
+  const key = heldKeys.get(event.code) ?? { key: gameKey(event), right: event.location === 2 };
   heldKeys.set(event.code, key);
   enqueue({ type: "key", ...key, down: true, repeat: event.repeat });
   if (directions[event.key]) event.preventDefault();
