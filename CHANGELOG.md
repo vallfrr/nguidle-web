@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Use engine `v0.12.20`: scene loading about 20% faster (only the fields the loader reads are decoded), Truncate text lines that do not fit are no longer drawn (the stray "0"), and console mode work for the consoles.
+
 - Show a loading screen as soon as the page script starts until the game draws its first frame (about 0.6 s on a fast computer, 2 s on a slow one, previously a black page). It is drawn like the engine's setup screens, with the project's interface files (`assets/ui`, staged from the pinned engine tag): backdrop, blue panel, bolted frame, cat and title font.
 
 - Keys reach the game as Unity reads them on Windows (measured on the original with a French layout): the number row is a digit without Shift (AZERTY `&` is 1), keypad keys are not digits, and Ctrl+letter still counts as the letter.
