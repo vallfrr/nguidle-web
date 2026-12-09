@@ -5,6 +5,8 @@ const HEIGHT = 600;
 const INK = "rgb(10, 10, 20)";
 const SHADOW = "rgb(13, 26, 46)";
 const TITLE = "NGU Setup Title";
+// The title font's ascent (hhea, 750 of 1000 units), which the engine places text with; browsers use another one.
+const ASCENT = 0.75;
 
 function picture(name) {
   const image = new Image();
@@ -29,9 +31,8 @@ function nine(c, image, size, slice, border, [x0, y0, x1, y1]) {
 // Text whose line box starts at `y` (the baseline is `y` + ascent), centred on `x`.
 function centred(c, size, text, x, y, colour) {
   c.font = `${size}px "${TITLE}"`;
-  const ascent = c.measureText(text).fontBoundingBoxAscent;
   c.fillStyle = colour;
-  c.fillText(text, Math.round(x - c.measureText(text).width / 2), Math.round(y + ascent));
+  c.fillText(text, Math.round(x - c.measureText(text).width / 2), Math.round(y + size * ASCENT));
 }
 
 // Text whose capitals are centred on (`x`, `y`).
