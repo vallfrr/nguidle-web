@@ -2,6 +2,7 @@
 __pycache__/
 out/
 node_modules/
+public/ui/
 target/
 build/
 work/

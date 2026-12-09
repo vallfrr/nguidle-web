@@ -19,7 +19,7 @@ $build = Join-Path $work 'prepared/web'
 $target = Join-Path $buildRoot 'wasm'
 $engineTools = Join-Path $build 'engine-tools'
 $engineSource = Join-Path $build 'engine-source'
-& python -B (Join-Path $PSScriptRoot 'engine.py') --stage $engineTools
+& python -B (Join-Path $PSScriptRoot 'engine.py') --stage $engineTools --stage-ui (Join-Path $PSScriptRoot 'public/ui')
 if ($LASTEXITCODE -ne 0) { throw 'Could not stage the pinned engine tools.' }
 
 if ($Assets) {
