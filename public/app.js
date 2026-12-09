@@ -6,6 +6,7 @@ const byId = (id) => document.getElementById(id);
 const canvas = byId("game");
 const surface = byId("surface");
 const failure = byId("failure");
+const loading = byId("loading");
 
 const file = byId("save-file");
 
@@ -285,6 +286,7 @@ function fatal(message) {
   console.error(message);
   failure.textContent = message;
   failure.hidden = false;
+  loading.hidden = true;
   engine = null;
   file.hidden = true;
   gameText.hidden = true;
@@ -326,6 +328,7 @@ function frame(now) {
     frameInfo = info;
     saveService.update(info, now);
     gotFrame = true;
+    loading.hidden = true;
     showText(info.text);
     file.hidden = !info.import;
     if (info.import) place(file, info.import[1]);
