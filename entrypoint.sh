@@ -15,7 +15,7 @@ if [ "$(id -u)" = 0 ]; then
     [ "$(stat -c %u /work)" = "$uid" ] || chown -R "$uid:$gid" /work
     exec setpriv --reuid="$uid" --regid="$gid" --clear-groups sh "$0" "$@"
 fi
-until ./ngu-prepare verify /game-data; do
+until ./ngu-prepare verify /game-data && [ -s /game-data/UnityPlayer.dll ]; do
     echo "Waiting for a complete, supported Steam Windows 1.260 installation."
     sleep 10
 done
@@ -26,6 +26,12 @@ mkdir -p "$cache"
 exec 9>"$cache/build.lock"
 flock 9
 
+# The cached copy of the game is only checked against NGUIdle_Data. If UnityPlayer.dll was copied
+# while it was still arriving (or the game folder changed), prepare everything again from the folder.
+if [ -e "$cache/game-data" ] && ! cmp -s /game-data/UnityPlayer.dll "$cache/game-data/UnityPlayer.dll"; then
+    echo "The game files changed since the last preparation. Preparing them again."
+    rm -rf "$cache/game-data" "$cache/assets" "$cache/game.pak" "$cache/game.pak.gz"
+fi
 if [ ! -s "$cache/game.pak" ] || [ ! -s "$cache/game.pak.gz" ]; then
     ./ngu-prepare web /game-data "$cache"
     if [ "${NGU_FETCH_MILESTONE_ICONS:-1}" = 1 ]; then
