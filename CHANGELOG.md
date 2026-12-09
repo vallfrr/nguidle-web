@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Show a "Loading..." panel, in the style of the port's other panels, from the first paint until the game draws its first frame (about 0.6 s on a fast computer, 2 s on a slow one, previously a black page).
+
 - Keys reach the game as Unity reads them on Windows (measured on the original with a French layout): the number row is a digit without Shift (AZERTY `&` is 1), keypad keys are not digits, and Ctrl+letter still counts as the letter.
 
 - Prepare the game again when the cached `UnityPlayer.dll` differs from the game folder, and wait for that file before starting. A copy made while the file was still arriving (scp in progress) no longer blocks the sounds forever.

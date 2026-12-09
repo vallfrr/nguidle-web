@@ -19,7 +19,7 @@ html, body { margin: 0; overflow: hidden; }
   font: clamp(16px, 2.1dvh, 36px) Arial, sans-serif;
 }
 #save-file { opacity: 0; cursor: pointer; }
-#failure {
+#failure, #loading {
   position: absolute;
   inset: 50% auto auto 50%;
   translate: -50% -50%;
