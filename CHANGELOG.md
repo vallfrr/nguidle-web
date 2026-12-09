@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Keys reach the game as Unity reads them on Windows (measured on the original with a French layout): the number row is a digit without Shift (AZERTY `&` is 1), keypad keys are not digits, and Ctrl+letter still counts as the letter.
+
 - Prepare the game again when the cached `UnityPlayer.dll` differs from the game folder, and wait for that file before starting. A copy made while the file was still arriving (scp in progress) no longer blocks the sounds forever.
 
 - Compose needs no `.env`: put `compose.yaml` in the game folder. Saves go to a `saves` folder next to it, owned by the game folder's owner, so `down -v`, removing the container or the image keep them. Listen on all interfaces by default. SQLite writes use `synchronous = FULL`.
