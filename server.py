@@ -19,7 +19,7 @@ from profile_store import MAX_SAVE, Profile, Rejected
 ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / "public"
 VENDOR = ROOT / "node_modules/@bjorn3/browser_wasi_shim/dist"
-STATIC = {"/": "index.html", "/app.js": "app.js", "/engine.js": "engine.js", "/saves.js": "saves.js", "/keys.js": "keys.js", "/style.css": "style.css"}
+STATIC = {"/": "index.html", "/app.js": "app.js", "/engine.js": "engine.js", "/saves.js": "saves.js", "/keys.js": "keys.js", "/loading.js": "loading.js", "/style.css": "style.css"}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -110,6 +110,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.download(VENDOR / path.rsplit("/", 1)[1])
             elif path in ("/audio/Fart.wav", "/audio/LongFart.wav") and self.server.assets:
                 self.download(self.server.assets / path[1:])
+            elif re.fullmatch(r"/ui/[a-z]+\.(?:png|ttf)", path):
+                self.download(PUBLIC / "ui" / path[4:])
             elif path == "/healthz":
                 self.respond(200, b"OK\n")
             elif path in ("/api/profile", "/api/status"):

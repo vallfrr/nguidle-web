@@ -31,7 +31,7 @@ COPY Cargo.toml Cargo.lock engine.py engine.tag ./
 COPY server.py profile_store.py entrypoint.sh pack_assets.py web/
 COPY package.json package-lock.json web/
 COPY public web/public
-RUN python3 -B engine.py --stage tools \
+RUN python3 -B engine.py --stage tools --stage-ui web/public/ui \
  && python3 -m venv /opt/ngu-python \
  && /opt/ngu-python/bin/pip install --no-cache-dir -r tools/requirements-icons.txt \
  && npm ci --prefix web --omit=dev --ignore-scripts --no-audit --no-fund \

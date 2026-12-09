@@ -14,4 +14,5 @@ check:
     node --check public/engine.js
     node --check public/saves.js
     node --check public/keys.js
+    node --check public/loading.js
     node --experimental-vm-modules --test tests/saves.test.mjs tests/keys.test.mjs

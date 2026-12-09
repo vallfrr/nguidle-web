@@ -1,12 +1,13 @@
 import { boot } from '/engine.js';
 import { initialProfile, saves } from '/saves.js';
 import { gameKey } from '/keys.js';
+import { showLoading } from '/loading.js';
 
 const byId = (id) => document.getElementById(id);
 const canvas = byId("game");
 const surface = byId("surface");
 const failure = byId("failure");
-const loading = byId("loading");
+const stopLoading = showLoading(byId("loading"));
 
 const file = byId("save-file");
 
@@ -286,7 +287,7 @@ function fatal(message) {
   console.error(message);
   failure.textContent = message;
   failure.hidden = false;
-  loading.hidden = true;
+  stopLoading();
   engine = null;
   file.hidden = true;
   gameText.hidden = true;
@@ -327,8 +328,8 @@ function frame(now) {
     const info = engine.frame(Math.max(1, Math.round(rect.width * scale)), Math.max(1, Math.round(rect.height * scale)), dt);
     frameInfo = info;
     saveService.update(info, now);
+    if (!gotFrame) stopLoading();
     gotFrame = true;
-    loading.hidden = true;
     showText(info.text);
     file.hidden = !info.import;
     if (info.import) place(file, info.import[1]);
