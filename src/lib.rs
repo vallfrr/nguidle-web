@@ -193,11 +193,13 @@ pub extern "C" fn web_frame(width: u32, height: u32, seconds: f32) -> usize {
         s.view = View { width, height };
         s.session.resize(width, height);
         s.session.advance(seconds);
+        // Replace the game's own autosave countdown before drawing: set after, the frames in which the game
+        // rewrites that text would show its countdown and the label would flicker between the two.
+        s.session.hosted_autosave_label(&s.save_label);
         s.draw.vertices.clear();
         s.draw.batches.clear();
         s.session.draw(&mut s.draw);
         let view = s.view;
-        s.session.hosted_autosave_label(&s.save_label);
         let text = s.session.text_field().map(|t| {
             json!({"value": t.value, "max": t.max, "numeric": t.numeric, "rect": view.rect(t.rect)})
         });
