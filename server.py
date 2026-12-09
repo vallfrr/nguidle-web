@@ -19,7 +19,7 @@ from profile_store import MAX_SAVE, Profile, Rejected
 ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / "public"
 VENDOR = ROOT / "node_modules/@bjorn3/browser_wasi_shim/dist"
-STATIC = {"/": "index.html", "/app.js": "app.js", "/engine.js": "engine.js", "/saves.js": "saves.js", "/style.css": "style.css"}
+STATIC = {"/": "index.html", "/app.js": "app.js", "/engine.js": "engine.js", "/saves.js": "saves.js", "/keys.js": "keys.js", "/style.css": "style.css"}
 
 
 class Handler(BaseHTTPRequestHandler):
