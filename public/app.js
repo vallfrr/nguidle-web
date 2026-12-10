@@ -374,7 +374,9 @@ try {
   canvas.focus({ preventScroll: true });
   requestAnimationFrame(frame);
   // Animation frames stop in a hidden tab or a minimised window; the background clock plays on until they resume.
-  keepRunning(now => { if (engine && now - lastStep > 100) step(now, false); });
+  // Only while hidden: on a slow device a visible page's steps take longer than the clock's period, and the clock's
+  // steps would then keep animation frames from ever running.
+  keepRunning(now => { if (engine && document.hidden && now - lastStep > 100) step(now, false); });
 } catch (error) {
   fatal(error.message);
 }

@@ -48,8 +48,8 @@ with sync_playwright() as p:
     page.screenshot(path=OUT/"intro.png")
     data = profile(page)
     assert len(data["files"].get("slots/slot-1.txt", "")) > 10_000, (list(data["files"]), page.locator("#failure").text_content(), errors)
-    assert 1 in data["locked"], data["locked"]
-    print("New save writes Slot 1, lock visible independently.", flush=True)
+    assert data["locked"] == [], data["locked"]
+    print("New save writes Slot 1; slots are never shown as locked.", flush=True)
     click(page, 640, 615)
     page.screenshot(path=OUT/"playing.png")
     click(page, 150, 578)
@@ -69,7 +69,6 @@ with sync_playwright() as p:
     phone.wait_for_timeout(450)
     phone.screenshot(path=OUT/"mobile-locked.png")
     page.wait_for_timeout(1750)
-    assert page.request.post(URL + "/api/claim", headers={"Origin": URL}, data={"slot": 1, "owner": OWNER}).status == 423
     page.context.set_offline(True)
     page.wait_for_timeout(3500)
     click(page, 58, 578)
@@ -93,8 +92,8 @@ with sync_playwright() as p:
     with page.expect_response(lambda r: r.url.endswith("/api/autosave") and r.ok, timeout=45_000):
         pass
     state = profile(page)
-    assert state["autoSlot"] == 1 and state["locked"] == [0, 1], state["locked"]
-    print("Timed autosave belongs to Slot 1 and blocks the autosave alias too.", flush=True)
+    assert state["autoSlot"] == 1, state
+    print("Timed autosave belongs to Slot 1.", flush=True)
     click(page, 444, 45)
     click(page, 1090, 412)
     page.wait_for_timeout(2300)
@@ -109,9 +108,16 @@ with sync_playwright() as p:
     phone.locator("#game").tap(position={"x": 422, "y": 322})
     phone.wait_for_timeout(2400)
     phone.screenshot(path=OUT/"mobile-resume.png")
-    assert profile(page)["autoSlot"] == 1 and 1 in profile(page)["locked"]
+    assert profile(page)["autoSlot"] == 1
     phone.locator("#game").tap(position={"x": 264, "y": 444})
     phone.wait_for_timeout(450)
     phone.screenshot(path=OUT / "mobile-playing.png")
     print("Phone took the released slot by tapping Load Autosave after two simulated hours.", flush=True)
+
+    claim = lambda: page.request.post(URL + "/api/claim", headers={"Origin": URL}, data={"slot": 1, "owner": OWNER})
+    assert claim().status == 425
+    phone.locator("#loading").wait_for(state="visible", timeout=10_000)
+    assert claim().ok
+    phone.screenshot(path=OUT / "mobile-handed-over.png")
+    print("Another device opening the save made the phone save, hand it over and stop.", flush=True)
     browser.close()
