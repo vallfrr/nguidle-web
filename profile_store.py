@@ -12,6 +12,11 @@ KEYS = tuple(f"slots/slot-{i}.txt" for i in range(1, 6)) + (
 )
 MAX_SAVE = 16 * 1024 * 1024
 LEASE_SECONDS = 120
+# A device that opens a save in use asks the other one to save and leave; past this, it takes the save anyway
+# (the other device is asleep or offline and has nothing newer than its last autosave).
+HANDOVER_SECONDS = 10
+# A request stops counting when the asking device stops repeating it (its tab was closed).
+HANDOVER_FRESH = 5
 BACKUP_DAYS = 14
 
 
@@ -32,6 +37,10 @@ class Profile:
             if "modified" not in {row[1] for row in db.execute("PRAGMA table_info(files)")}:
                 db.execute("ALTER TABLE files ADD COLUMN modified INTEGER NOT NULL DEFAULT 0")
             db.execute("CREATE TABLE IF NOT EXISTS leases (slot INTEGER PRIMARY KEY, owner TEXT, until REAL)")
+            lease_columns = {row[1] for row in db.execute("PRAGMA table_info(leases)")}
+            for column, kind in (("wanted", "TEXT"), ("wanted_since", "REAL"), ("wanted_seen", "REAL")):
+                if column not in lease_columns:
+                    db.execute(f"ALTER TABLE leases ADD COLUMN {column} {kind}")
             db.execute("CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY)")
             if db.execute("INSERT OR IGNORE INTO settings VALUES ('legacy-imported')").rowcount:
                 legacy = [location / name for name in ("NGUSaveSteam.txt", "NGUSave.txt")]
@@ -78,24 +87,32 @@ class Profile:
             db.execute("BEGIN IMMEDIATE")
             now = time.time()
             entries = dict(db.execute("SELECT name, value FROM files"))
-            leases = {slot: (holder, until) for slot, holder, until in db.execute("SELECT slot, owner, until FROM leases")}
-            holders = {slot: holder for slot, (holder, until) in leases.items() if until > now}
+            leases = {row[0]: row[1:] for row in db.execute(
+                "SELECT slot, owner, until, wanted, wanted_since, wanted_seen FROM leases")}
+            holders = {slot: lease[0] for slot, lease in leases.items() if lease[1] > now}
             auto = self.auto_slot(entries)
-            auto = self._apply_action(db, action, owner, request, now, entries, leases, holders, auto)
-
-            locked = {slot for slot, holder in holders.items() if holder != owner}
-            if auto in locked:
-                locked.add(0)
+            auto, waiting = self._apply_action(db, action, owner, request, now, entries, leases, holders, auto)
+            # Slots held here that another device is asking for: this device saves and leaves.
+            handover = sorted(
+                slot for slot, (holder, until, wanted, since, seen) in leases.items()
+                if holder == owner and until > now and wanted not in (None, owner) and now - seen < HANDOVER_FRESH
+            )
             modified = {name: stamp or int(now * 1000) for name, stamp in db.execute("SELECT name, modified FROM files")}
             version = hashlib.sha256(json.dumps(sorted(modified.items())).encode()).hexdigest()
-            if action == "status":
-                return {"locked": sorted(locked), "autoSlot": auto, "version": version}
-            return {
-                "locked": sorted(locked), "autoSlot": auto,
-                "files": entries,
-                "modified": modified, "version": version,
-                "revisions": {name: self.revision(value) for name, value in entries.items()},
-            }
+            if waiting:
+                result = None
+            elif action == "status":
+                result = {"locked": [], "handover": handover, "autoSlot": auto, "version": version}
+            else:
+                result = {
+                    "locked": [], "handover": handover, "autoSlot": auto,
+                    "files": entries,
+                    "modified": modified, "version": version,
+                    "revisions": {name: self.revision(value) for name, value in entries.items()},
+                }
+        if waiting:
+            raise Rejected(425, "Closing the game on the other device...")
+        return result
 
     def _apply_action(self, db, action, owner, request, now, entries, leases, holders, auto):
         if action in ("claim", "release", "renew", "write", "autosave"):
@@ -103,9 +120,15 @@ class Profile:
             if (action != "write" or slot is not None) and (type(slot) is not int or not 0 <= slot <= 5):
                 raise ValueError("Choose a valid slot.")
             if action == "claim":
-                if holders.get(slot, owner) != owner:
-                    raise Rejected(423, "This save is in use on another device.")
-                db.execute("INSERT OR REPLACE INTO leases VALUES (?, ?, ?)", (slot, owner, now + LEASE_SECONDS))
+                # The autosave entry (slot 0) and the numbered slot it belongs to are the same game.
+                linked = {slot} | ({auto} if slot == 0 and auto else set()) | ({0} if auto and slot == auto else set())
+                others = [held for held in sorted(linked) if holders.get(held, owner) != owner]
+                if any(not self._handed_over(db, leases[held], held, owner, now) for held in others):
+                    return auto, True
+                for held in others:
+                    db.execute("DELETE FROM leases WHERE slot = ?", (held,))
+                    holders.pop(held)
+                db.execute("INSERT OR REPLACE INTO leases (slot, owner, until) VALUES (?, ?, ?)", (slot, owner, now + LEASE_SECONDS))
                 holders[slot] = owner
             elif action == "release":
                 if leases.get(slot, (None, 0))[0] == owner:
@@ -115,7 +138,7 @@ class Profile:
                 # A disconnected tab can renew after expiry if nobody else claimed the slot.
                 previous_owner = leases.get(slot, (None, 0))[0]
                 if (previous_owner if action == "renew" else holders.get(slot)) != owner:
-                    raise Rejected(423, "The save lock expired or another device took it.")
+                    raise Rejected(423, "This save was opened on another device.")
                 db.execute("UPDATE leases SET until = ? WHERE slot = ?", (now + LEASE_SECONDS, slot))
                 holders[slot] = owner
                 if action == "autosave":
@@ -129,7 +152,16 @@ class Profile:
                     auto = slot
             else:
                 auto = self._write_changes(db, entries, holders, owner, request, slot, auto)
-        return auto
+        return auto, False
+
+    @staticmethod
+    def _handed_over(db, lease, slot, owner, now):
+        """Ask the device holding `slot` to save and leave. True once it is time to take the slot anyway."""
+        wanted, since, seen = lease[2:]
+        if wanted != owner or seen is None or now - seen >= HANDOVER_FRESH:
+            since = now
+        db.execute("UPDATE leases SET wanted = ?, wanted_since = ?, wanted_seen = ? WHERE slot = ?", (owner, since, now, slot))
+        return now - since >= HANDOVER_SECONDS
 
     def _write_changes(self, db, entries, holders, owner, request, slot, auto):
         if slot is not None and holders.get(slot) != owner:

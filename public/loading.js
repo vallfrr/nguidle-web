@@ -43,8 +43,10 @@ function middle(c, size, text, x, y, colour) {
   c.fillText(text, Math.round(x - c.measureText(text).width / 2), Math.round(y + caps / 2));
 }
 
-export function showLoading(canvas) {
+// `text` goes in the panel's box, `note` (optional) under it.
+export function showLoading(canvas, text = "Loading...", note = "") {
   let stopped = false;
+  canvas.hidden = false;
   const ready = Promise.all([
     Promise.all(["backdrop", "panel", "frame", "cat", "good"].map(picture)),
     new FontFace(TITLE, "url(/ui/title.ttf)").load().then(font => document.fonts.add(font)),
@@ -69,7 +71,8 @@ export function showLoading(canvas) {
     centred(c, 44, "NGU Idle", WIDTH / 2, 64, "#fff");
     c.drawImage(cat, 330, 110, 300, 200);
     nine(c, good, 50, 4, 8, [190, 330, 770, 376]);
-    middle(c, 26, "Loading...", WIDTH / 2, 353, INK);
+    middle(c, 26, text, WIDTH / 2, 353, INK);
+    if (note) middle(c, 22, note, WIDTH / 2, 420, "#fff");
   }
   let art;
   const redraw = () => art && draw(art);
