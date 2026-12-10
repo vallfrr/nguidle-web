@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Use engine `v0.12.22`: names instead of numbers where the game prints an enum (engine ADR 0018): item bonuses without their own text ("Respawn", not "23"), card bonus names, wish difficulty ("EVIL DIFFICULTY WISH") and the adventure enemy "Type:".
+
 - The game keeps playing in a hidden tab or a minimised window, like the original with Run In Background: a worker's clock steps it without drawing when animation frames stop, and a data channel the page keeps with itself stops Chrome-based browsers from freezing the tab. Autosaves continue while hidden.
 - Opening a save that another device is playing moves it to the new device instead of refusing it: the other device saves, releases the slot and shows **Playing on another device**; one that does not answer within 10 seconds loses the slot. Slots are no longer shown as locked.
 - Use engine `v0.12.21`: the augment catch-up (save opened, sleeping computer) pays what the running game pays (engine ADR 0017). The game's own catch-up charged a started bar twice and, when that was more than the gold, left every augment where it was.
