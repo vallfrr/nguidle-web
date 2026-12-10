@@ -74,13 +74,17 @@ the original files.
   gameplay, including during a connection outage. During an outage the
   game keeps running in the browser and shows **Save server unavailable**
   in the autosave area. Opening a saved game requires the save server.
-- The active game autosaves about every 30 seconds. A slot in use is
-  disabled on other devices. Save before returning to the main menu or
-  closing the page. An unreleased lock becomes available after two minutes.
-  If another device takes the slot during an outage, export current progress
-  before reloading.
-  The shared engine calculates offline progress when opening a save.
-  It also applies it when the page runs again after being hidden or suspended.
+- The active game autosaves about every 30 seconds, also while its tab is
+  hidden. Opening a save that another device is playing moves it here: the
+  other device saves, leaves and shows **Playing on another device**
+  (reload it to take the save back). A device that does not answer (asleep,
+  offline) loses the save after 10 seconds and keeps only its last autosave.
+- Like the original with **Run In Background**, the game keeps playing when
+  its tab is hidden or its window minimised. A page cannot stop a computer
+  from sleeping, a phone from pausing its browser, or a browser from
+  unloading a tab under memory pressure: for that time, the shared engine
+  applies the game's offline progress when the page runs again, as it does
+  when opening a save.
 
 ## LAN and personal reverse proxy
 

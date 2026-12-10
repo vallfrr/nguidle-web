@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from profile_store import LEASE_SECONDS, Profile, Rejected
+from profile_store import HANDOVER_FRESH, HANDOVER_SECONDS, LEASE_SECONDS, Profile, Rejected
 from server import is_loopback, trusted_host
 
 
@@ -41,28 +41,63 @@ class ProfileTests(unittest.TestCase):
             "slots/slot-1.txt": {"value": value, "revision": revision},
         })
 
-    def test_only_one_device_can_claim_one_slot(self):
-        def claim(owner):
-            try:
-                self.query("claim", owner, slot=1)
-                return owner
-            except Rejected as error:
-                self.assertEqual(error.status, 423)
-                return None
+    def test_a_new_device_takes_the_save_once_the_other_one_leaves(self):
+        with patch("profile_store.time.time", return_value=100):
+            self.query("claim", slot=1)
+            with self.assertRaises(Rejected) as waiting:
+                self.query("claim", "phone", slot=1)
+            self.assertEqual(waiting.exception.status, 425)
+            self.assertEqual(self.query("status", "phone")["locked"], [])
+            # The desktop is told, saves and leaves; the phone gets the slot at once.
+            self.assertEqual(self.query("status")["handover"], [1])
+            self.write("desktop progress", slot=1)
+            self.query("release", slot=1)
+            mine = self.query("claim", "phone", slot=1)
+        self.assertEqual(mine["files"]["slots/slot-1.txt"], "desktop progress")
+        self.assertEqual(mine["handover"], [])
+        with self.assertRaises(Rejected) as late:
+            self.query("renew", slot=1)
+        self.assertEqual(late.exception.status, 423)
 
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            owners = [owner for owner in pool.map(claim, ("desktop", "phone")) if owner]
-        self.assertEqual(len(owners), 1)
-        other = "desktop" if owners[0] == "phone" else "phone"
-        self.assertEqual(self.query("status", other)["locked"], [1])
-        self.query("release", owners[0], slot=1)
-        self.query("claim", other, slot=1)
+    def test_a_silent_device_loses_the_save_after_the_handover_delay(self):
+        with patch("profile_store.time.time", return_value=100):
+            self.query("claim", slot=2)
+            with self.assertRaises(Rejected):
+                self.query("claim", "phone", slot=2)
+        for second in range(1, HANDOVER_SECONDS):
+            with patch("profile_store.time.time", return_value=100 + second), self.assertRaises(Rejected):
+                self.query("claim", "phone", slot=2)
+        with patch("profile_store.time.time", return_value=100 + HANDOVER_SECONDS):
+            self.query("claim", "phone", slot=2)
+            with self.assertRaises(Rejected) as fenced:
+                self.query("autosave", slot=2, save="late")
+            self.assertEqual(fenced.exception.status, 423)
+
+    def test_an_abandoned_request_does_not_send_the_other_device_away(self):
+        with patch("profile_store.time.time", return_value=100):
+            self.query("claim", slot=3)
+            with self.assertRaises(Rejected):
+                self.query("claim", "phone", slot=3)
+        with patch("profile_store.time.time", return_value=100 + HANDOVER_FRESH):
+            self.assertEqual(self.query("renew", slot=3)["handover"], [])
+        # Asking again later starts a new delay.
+        with patch("profile_store.time.time", return_value=200), self.assertRaises(Rejected):
+            self.query("claim", "phone", slot=3)
+
+    def test_the_autosave_entry_and_its_slot_are_one_game(self):
+        with patch("profile_store.time.time", return_value=100):
+            self.query("claim", slot=4)
+            self.query("autosave", slot=4, save="first")
+            with self.assertRaises(Rejected):
+                self.query("claim", "phone", slot=0)
+            self.assertEqual(self.query("status")["handover"], [4])
+            self.query("release", slot=4)
+            self.query("claim", "phone", slot=0)
 
     def test_autosave_tracks_owner_and_lease_expiry_fences_old_browser(self):
         with patch("profile_store.time.time", return_value=200):
             self.query("claim", slot=3)
             self.query("autosave", slot=3, save="first")
-            self.assertEqual(self.query("status", "phone")["locked"], [0, 3])
             with self.assertRaises(Rejected):
                 self.query("autosave", "phone", slot=3, save="unsaved")
         with patch("profile_store.time.time", return_value=200 + LEASE_SECONDS + 1):
@@ -85,9 +120,9 @@ class ProfileTests(unittest.TestCase):
         with patch("profile_store.time.time", return_value=200):
             self.query("claim", slot=5)
         with patch("profile_store.time.time", return_value=200 + LEASE_SECONDS + 1):
-            self.assertEqual(self.query("status", "phone")["locked"], [])
             self.query("renew", slot=5)
-            self.assertEqual(self.query("status", "phone")["locked"], [5])
+            with self.assertRaises(Rejected):
+                self.query("claim", "phone", slot=5)
 
     def test_platform_achievements_merge_without_touching_slot_revisions(self):
         self.query("write", changes={"achievements.json": {"value": "[1]"}})

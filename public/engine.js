@@ -94,11 +94,11 @@ export async function boot(canvas, profile, modified = {}) {
       if (!length) throw new Error("The browser engine returned no command response.");
       return output(length);
     },
-    frame(width, height, dt) {
-      if (canvas.width !== width) canvas.width = width;
-      if (canvas.height !== height) canvas.height = height;
-      const info = output(exports.web_frame(width, height, dt));
-      draw?.(width, height);
+    frame(width, height, dt, visible = true) {
+      if (visible && canvas.width !== width) canvas.width = width;
+      if (visible && canvas.height !== height) canvas.height = height;
+      const info = output(exports.web_frame(width, height, dt, visible ? 1 : 0));
+      if (visible) draw?.(width, height);
       return info;
     },
   };

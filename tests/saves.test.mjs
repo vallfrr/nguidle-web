@@ -17,12 +17,14 @@ async function fixture(routes = {}, initial = profile(), createOnGrant = false, 
   const routeErrors = [];
   const commands = [];
   const notices = [];
+  const left = [];
   const events = new Map();
+  const document = { hidden: false };
   const disk = new Map();
   let now = 0;
   const context = createContext({
-    AbortSignal, crypto: webcrypto, TypeError, WebAssembly,
-    document: { hidden: false },
+    AbortSignal, crypto: webcrypto, TypeError, WebAssembly, setTimeout: callback => setImmediate().then(callback),
+    document,
     window: {
       addEventListener: (name, handler) => events.set(name, handler),
       setInterval: () => {},
@@ -67,9 +69,10 @@ async function fixture(routes = {}, initial = profile(), createOnGrant = false, 
       return [{}];
     },
   };
-  const client = module.namespace.saves(engine, initial, message => notices.push(message), () => assert.fail("game stopped"));
+  const client = module.namespace.saves(engine, initial, message => notices.push(message), () => assert.fail("game stopped"),
+    () => left.push(true));
   return {
-    client, requests, commands, events, notices, initialProfile: module.namespace.initialProfile,
+    client, requests, commands, events, notices, left, hide: () => { document.hidden = true; }, initialProfile: module.namespace.initialProfile,
     async frame(meta, time) {
       now = time;
       client.update(meta, time);
@@ -133,16 +136,60 @@ test("an unavailable server blocks import but still allows exporting", async () 
   assert.equal(scenario.commands[0].online, false);
 });
 
-test("a revoked lease blocks further writes and displays the lock", async () => {
+test("a save opened on another device stops this page without writing", async () => {
   const scenario = await fixture({
-    claim: () => profile({ locked: [1] }),
-    renew: () => new Response("Slot in use", { status: 423 }),
-    status: () => profile({ locked: [1] }),
+    claim: () => profile(),
+    renew: () => new Response("This save was opened on another device.", { status: 423 }),
+    status: () => profile(),
   });
   await scenario.frame({ request: 1, active: null }, 0);
   await scenario.frame({ request: null, active: 1 }, 30_000);
   await scenario.frame({ request: null, active: 1 }, 30_001);
   assert.deepEqual(scenario.requests.map(([action]) => action), ["claim", "renew"]);
-  assert.ok(scenario.commands.some(command => command.message === "Save in use on another device"));
-  await assert.rejects(scenario.client.importSave(1, "new save"), /Save server unavailable/);
+  assert.equal(scenario.left.length, 1);
+  scenario.events.get("pagehide")({ persisted: false });
+  assert.deepEqual(scenario.requests.map(([action]) => action), ["claim", "renew"]);
+});
+
+test("waits while the other device hands the save over", async () => {
+  let asked = 0;
+  const scenario = await fixture({
+    claim: () => ++asked < 3 ? new Response("Closing the game on the other device...", { status: 425 }) : profile(),
+  });
+  await scenario.frame({ request: 1, active: null }, 0);
+  for (let i = 0; i < 6; i++) await setImmediate();
+  assert.deepEqual(scenario.requests.map(([action]) => action), ["claim", "claim", "claim"]);
+  assert.match(scenario.notices[0], /other device/);
+  assert.ok(scenario.commands.some(command => command.type === "lease" && command.granted));
+});
+
+test("hands the save over when another device asks for it", async () => {
+  const scenario = await fixture({
+    claim: () => profile(),
+    status: () => profile({ handover: [1] }),
+    autosave: body => {
+      assert.equal(body.save, "live save");
+      return profile();
+    },
+    release: () => profile(),
+  });
+  await scenario.frame({ request: 1, active: null }, 0);
+  await scenario.frame({ request: null, active: 1 }, 2_000);
+  await scenario.frame({ request: null, active: 1 }, 4_000);
+  for (let i = 0; i < 4; i++) await setImmediate();
+  assert.deepEqual(scenario.requests.map(([action]) => action), ["claim", "status", "autosave", "release"]);
+  assert.equal(scenario.left.length, 1);
+});
+
+test("keeps autosaving while the tab is hidden", async () => {
+  const scenario = await fixture({
+    claim: () => profile(),
+    renew: () => profile(),
+    autosave: () => profile(),
+    status: () => profile(),
+  });
+  await scenario.frame({ request: 1, active: null }, 0);
+  scenario.hide();
+  await scenario.frame({ request: null, active: 1 }, 30_000);
+  assert.ok(scenario.requests.some(([action]) => action === "autosave"));
 });

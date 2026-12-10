@@ -22,7 +22,10 @@ export async function initialProfile() {
   catch { return null; }
 }
 
-export function saves(engine, initial, indicate, stop) {
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// `leave` is called once this page no longer holds its save: another device opened it.
+export function saves(engine, initial, indicate, stop, leave) {
   let profile = initial ?? { files: {}, locked: [], revisions: {} };
   let online = initial != null;
   let busy = false;
@@ -33,8 +36,9 @@ export function saves(engine, initial, indicate, stop) {
   let renewAt = Infinity;
   let label;
   let lostLease = false;
-  let latestFrame;
   let background;
+  let handover = false;
+  let left = false;
   const blocked = () => profile.locked.reduce((mask, slot) => mask | 1 << slot, 0);
   const available = () => online && !lostLease;
 
@@ -43,6 +47,7 @@ export function saves(engine, initial, indicate, stop) {
   }
 
   function result(next, acceptFiles = false) {
+    if (held != null && next.handover?.includes(held)) handover = true;
     const changed = !online || blocked() !== next.locked.reduce((mask, slot) => mask | 1 << slot, 0);
     online = true;
     if (acceptFiles) {
@@ -100,16 +105,51 @@ export function saves(engine, initial, indicate, stop) {
     }
     profile = next;
     online = true;
+    if (held != null && next.handover?.includes(held)) handover = true;
     signal();
     const written = Object.entries(changes).find(([key, change]) => key.startsWith("slots/") && change.value != null);
     if (written && active != null) indicate("Saved to Slot " + written[0][11] + ".");
+  }
+
+  // Another device holds the save: it is asked to save and leave, and the server hands the save over (at the
+  // latest after its handover delay, when that device is asleep or offline).
+  async function claimFromAnyDevice(slot) {
+    for (let attempt = 0; ; attempt++) {
+      try { return await api("claim", { slot }); }
+      catch (error) {
+        if (error.status !== 425 || attempt >= 30) throw error;
+        if (!attempt) indicate(error.message);
+        await pause(1000);
+      }
+    }
+  }
+
+  // This page saves what it has, gives the save back and stops: the other device continues from there.
+  async function handOver() {
+    try {
+      if (!lostLease) {
+        await write(diff());
+        if (active === held) await api("autosave", { slot: held, save: snapshot() });
+      }
+    } catch (error) {
+      if (error instanceof WebAssembly.RuntimeError) throw error;
+    }
+    await api("release", { slot: held }).catch(() => {});
+    disconnect();
+  }
+
+  function disconnect() {
+    if (left) return;
+    left = true;
+    held = null;
+    leave();
   }
 
   async function claim(slot) {
     const before = held;
     let claimed = false;
     try {
-      const next = await api("claim", { slot });
+      const next = await claimFromAnyDevice(slot);
       claimed = true;
       result(next, true);
       const [reply] = engine.command([{ type: "lease", granted: true }]);
@@ -130,9 +170,13 @@ export function saves(engine, initial, indicate, stop) {
   }
 
   async function poll(meta, now, refresh) {
-    if (busy) return;
+    if (busy || left) return;
     busy = true;
     try {
+      if (handover && held != null) {
+        await handOver();
+        return;
+      }
       if (meta.request != null && available()) {
         await claim(meta.request);
         return;
@@ -159,7 +203,8 @@ export function saves(engine, initial, indicate, stop) {
         } catch (error) {
           if (error.status === 423) {
             lostLease = true;
-            signal();
+            disconnect();
+            return;
           }
           throw error;
         }
@@ -168,12 +213,24 @@ export function saves(engine, initial, indicate, stop) {
       if (Object.keys(changes).length) {
         try { await write(changes); }
         catch (error) {
+          if (error.status === 423 && held != null) {
+            lostLease = true;
+            disconnect();
+            return;
+          }
           if (error.status === 409 || error.status === 423) result(await api("profile"), true);
           throw error;
         }
       }
-      if (!document.hidden && held != null && active === held && available() && now >= autosaveAt) {
-        result(await api("autosave", { slot: held, save: snapshot() }));
+      // The game keeps running in a hidden tab, so it keeps saving there too.
+      if (held != null && active === held && available() && now >= autosaveAt) {
+        try { result(await api("autosave", { slot: held, save: snapshot() })); }
+        catch (error) {
+          if (error.status !== 423) throw error;
+          lostLease = true;
+          disconnect();
+          return;
+        }
         autosaveAt = now + 30_000;
       }
       if (refresh) {
@@ -199,15 +256,9 @@ export function saves(engine, initial, indicate, stop) {
       event.returnValue = true;
     }
   });
-  window.setInterval(() => {
-    if (document.hidden && held != null && latestFrame && !busy && !lostLease) {
-      background = poll(latestFrame, performance.now(), false);
-    }
-  }, 15_000);
   signal();
   return {
     update(meta, now) {
-      latestFrame = meta;
       const refresh = now >= previousPoll;
       if (!busy && (refresh || meta.active !== active || meta.request != null)) {
         if (refresh) previousPoll = now + 1700;

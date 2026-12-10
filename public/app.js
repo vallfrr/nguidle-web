@@ -2,6 +2,7 @@ import { boot } from '/engine.js';
 import { initialProfile, saves } from '/saves.js';
 import { gameKey } from '/keys.js';
 import { showLoading } from '/loading.js';
+import { keepRunning } from '/background.js';
 
 const byId = (id) => document.getElementById(id);
 const canvas = byId("game");
@@ -302,8 +303,20 @@ function applyResolution(width, height, fullscreen) {
   }
 }
 
-function frame(now) {
-  if (!engine) return;
+// Another device opened this save: this page has saved and handed it over, and stops.
+function leave() {
+  engine = null;
+  file.hidden = true;
+  gameText.hidden = true;
+  showLoading(byId("loading"), "Playing on another device", "Reload this page to play here.");
+}
+
+let lastStep = 0;
+
+// One step of the game. `visible`: drawn on screen; a hidden tab only plays.
+function step(now, visible) {
+  if (!engine) return false;
+  lastStep = now;
   const dt = previousFrame == null ? 0 : (now - previousFrame) / 1000;
   previousFrame = now;
   pollGamepad(now);
@@ -325,7 +338,7 @@ function frame(now) {
       console.warn("Browser input rejected", rejected);
       notice(rejected[0].error);
     }
-    const info = engine.frame(Math.max(1, Math.round(rect.width * scale)), Math.max(1, Math.round(rect.height * scale)), dt);
+    const info = engine.frame(Math.max(1, Math.round(rect.width * scale)), Math.max(1, Math.round(rect.height * scale)), dt, visible);
     frameInfo = info;
     saveService.update(info, now);
     if (!gotFrame) stopLoading();
@@ -341,20 +354,27 @@ function frame(now) {
         new Audio("/audio/" + sound + ".wav").play().catch(() => {});
       }
     }
-    requestAnimationFrame(frame);
+    return true;
   } catch (error) {
     fatal("The game stopped. Reload this page to continue.");
     console.error(error);
+    return false;
   }
+}
+
+function frame(now) {
+  if (step(now, true)) requestAnimationFrame(frame);
 }
 
 try {
   const profile = await initialProfile();
   engine = await boot(canvas, profile?.files ?? {}, profile?.modified);
-  saveService = saves(engine, profile, notice, () => fatal("The game stopped. Reload this page to continue."));
+  saveService = saves(engine, profile, notice, () => fatal("The game stopped. Reload this page to continue."), leave);
   if (!profile) notice("Save server unavailable.");
   canvas.focus({ preventScroll: true });
   requestAnimationFrame(frame);
+  // Animation frames stop in a hidden tab or a minimised window; the background clock plays on until they resume.
+  keepRunning(now => { if (engine && now - lastStep > 100) step(now, false); });
 } catch (error) {
   fatal(error.message);
 }

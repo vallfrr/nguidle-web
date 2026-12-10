@@ -123,13 +123,15 @@ fn state<T: Default>(f: impl FnOnce(&mut State) -> T) -> T {
 pub extern "C" fn web_boot() -> i32 {
     let mut config = SessionConfig::new("/game", "/save", 960, 540);
     config.before_home = Some(|vm: &mut Vm| vm.enable_hosted_saves());
-    let session = match Session::open(config) {
+    let mut session = match Session::open(config) {
         Ok(session) => session,
         Err(error) => {
             eprintln!("web boot: {error}");
             return 1;
         }
     };
+    // The augment catch-up pays what the running game pays (engine ADR 0017, a web-only maintainer decision).
+    session.set_live_augment_costs(true);
     ENGINE.with(|engine| {
         *engine.borrow_mut() = Some(State {
             session,
@@ -185,7 +187,7 @@ pub extern "C" fn web_output() -> usize {
 }
 
 #[no_mangle]
-pub extern "C" fn web_frame(width: u32, height: u32, seconds: f32) -> usize {
+pub extern "C" fn web_frame(width: u32, height: u32, seconds: f32, visible: u32) -> usize {
     state(|s| {
         if width == 0 || height == 0 {
             return 0;
@@ -198,7 +200,10 @@ pub extern "C" fn web_frame(width: u32, height: u32, seconds: f32) -> usize {
         s.session.hosted_autosave_label(&s.save_label);
         s.draw.vertices.clear();
         s.draw.batches.clear();
-        s.session.draw(&mut s.draw);
+        // A hidden tab keeps playing without drawing.
+        if visible != 0 {
+            s.session.draw(&mut s.draw);
+        }
         let view = s.view;
         let text = s.session.text_field().map(|t| {
             json!({"value": t.value, "max": t.max, "numeric": t.numeric, "rect": view.rect(t.rect)})
