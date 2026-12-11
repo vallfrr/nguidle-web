@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-11
+
 - Use engine `v0.12.23`: the game's Save Game button pays its 200 AP once a day as in the original, the Steam "Ooh, Free Stuff!" button is back in Info 'n Stuff (7 free spins and two portraits, once), and texts sit where the original puts them (Sellout Shop titles, the Cards panel, Stat Breakdowns).
 - An update removes the game copy prepared by the previous version from the `build-cache` volume (about 270 MB each); they used to pile up.
 - README: the "Save Game → Export Current Game" arrow was shown as "â†’".
