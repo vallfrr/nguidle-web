@@ -2,40 +2,49 @@
 
 ## [Unreleased]
 
+- Use engine `v0.12.23`: the game's Save Game button pays its 200 AP once a day as in the original, the Steam "Ooh, Free Stuff!" button is back in Info 'n Stuff (7 free spins and two portraits, once), and texts sit where the original puts them (Sellout Shop titles, the Cards panel, Stat Breakdowns).
+- An update removes the game copy prepared by the previous version from the `build-cache` volume (about 270 MB each); they used to pile up.
+- README: the "Save Game → Export Current Game" arrow was shown as "â†’".
+
+## [0.4.1] - 2026-12-10
+
 - Use engine `v0.12.22`: names instead of numbers where the game prints an enum (engine ADR 0018): item bonuses without their own text ("Respawn", not "23"), card bonus names, wish difficulty ("EVIL DIFFICULTY WISH") and the adventure enemy "Type:".
+
+## [0.4.0] - 2026-12-10
 
 - The game keeps playing in a hidden tab or a minimised window, like the original with Run In Background: a worker's clock steps it without drawing when animation frames stop, and a data channel the page keeps with itself stops Chrome-based browsers from freezing the tab. Autosaves continue while hidden.
 - Opening a save that another device is playing moves it to the new device instead of refusing it: the other device saves, releases the slot and shows **Playing on another device**; one that does not answer within 10 seconds loses the slot. Slots are no longer shown as locked.
 - Use engine `v0.12.21`: the augment catch-up (save opened, sleeping computer) pays what the running game pays (engine ADR 0017). The game's own catch-up charged a started bar twice and, when that was more than the gold, left every augment where it was.
 
+## [0.3.3] - 2026-12-09
+
 - The autosave countdown no longer flickers with the game's own countdown: the label is set before the frame is drawn.
 
+## [0.3.2] - 2026-12-09
+
 - Use engine `v0.12.20`: scene loading about 20% faster (only the fields the loader reads are decoded), Truncate text lines that do not fit are no longer drawn (the stray "0"), and console mode work for the consoles.
-
 - Show a loading screen as soon as the page script starts until the game draws its first frame (about 0.6 s on a fast computer, 2 s on a slow one, previously a black page). It is drawn like the engine's setup screens, with the project's interface files (`assets/ui`, staged from the pinned engine tag): backdrop, blue panel, bolted frame, cat and title font.
-
 - Keys reach the game as Unity reads them on Windows (measured on the original with a French layout): the number row is a digit without Shift (AZERTY `&` is 1), keypad keys are not digits, and Ctrl+letter still counts as the letter.
-
 - Prepare the game again when the cached `UnityPlayer.dll` differs from the game folder, and wait for that file before starting. A copy made while the file was still arriving (scp in progress) no longer blocks the sounds forever.
+
+## [0.3.0] - 2026-12-08
 
 - Compose needs no `.env`: put `compose.yaml` in the game folder. Saves go to a `saves` folder next to it, owned by the game folder's owner, so `down -v`, removing the container or the image keep them. Listen on all interfaces by default. SQLite writes use `synchronous = FULL`.
 
+## [0.2.0] - 2026-12-08
+
 - Keep a daily copy of the save profile for 14 days, answer only IP addresses, `localhost`, single-word names and `NGU_HOSTNAMES` (DNS rebinding), and run the Compose service read-only without capabilities.
 - Publish a ready-made image to `ghcr.io/vallfrr/nguidle-web` on version tags; show the real save dates.
-
 - Use engine `v0.12.8` (console mode work for the consoles; the browser does not use it yet: issue nguidle-rust#82).
 - Use engine `v0.12.4`: time a hidden tab or a sleeping phone spent away is applied as the game's own offline progress when the page runs again (first frame back about 9 ms); the game's "You were offline" screen is shown only after opening a save, not after a hidden tab (engine v0.12.4). A save is now stamped with the current time before each autosave, so a reloaded page no longer counts the previous session twice.
 - Use engine `v0.12.2`: float arithmetic and `GetComponentInChildren` behave like the original game, offline progress is tested against it. A save still comes back identical to the byte (v0.12.0 and later).
 - Prepare the game data with the engine's Rust program `ngu-prepare` instead of the Python tools. `NGU_GAME_DATA` is now the `NGU IDLE` game folder (the sounds need `UnityPlayer.dll`), not `NGUIdle_Data`. The image builds `ngu-prepare` from the pinned engine revision.
-
 - Use engine `v0.9.0` and its public `Session` methods for saves, text entry and the start-up resolution; the port, including its `audit` build, no longer reaches into the engine through `Session::vm()`.
 - Run the browser adapter on the engine's `Session` instead of its own host loop (fixed-step time, input queue, focus pointer).
 - Use engine `v0.5.0`; add `AGENTS.md` and `engine.tag`, and document how this port relates to the engine's port template.
-
 - Use engine `v0.3.0`, including the reference-tested random sequence corrections.
 - Keep valid browser events when an adjacent event is invalid, release held keys during text entry, and reject unacknowledged save locks.
 - Release decoded texture pixels after the WebGL upload and use engine tag `v0.2.0`.
-
 - Add local and GitHub checks for the WASM build and save-client behavior.
 
 ## [0.1.0]

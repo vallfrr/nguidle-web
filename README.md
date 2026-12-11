@@ -21,7 +21,8 @@ elsewhere, change the default of `NGU_GAME_DATA`. To update, run `docker compose
 The container checks 115 SHA-256 hashes on the read-only game mount,
 validates a private snapshot, extracts the assets and builds the WebAssembly
 module. It waits if the installation is incomplete or unsupported. Follow
-progress with `docker compose logs -f game`.
+progress with `docker compose logs -f game`. An update prepares the game again
+once and removes the copy prepared by the previous version.
 
 The saves are in the `saves` folder next to `compose.yaml` (`NGU_SAVES`), owned by
 the owner of the game folder. Stopping, removing or updating the container,
@@ -70,7 +71,7 @@ the original files.
   last server autosave. In **Load Game**, select an empty slot to use
   **Import Save File** or drop a save onto the game. Select a filled slot
   to use **Export Save**.
-- **Save Game â†’ Export Current Game** downloads live progress during
+- **Save Game → Export Current Game** downloads live progress during
   gameplay, including during a connection outage. During an outage the
   game keeps running in the browser and shows **Save server unavailable**
   in the autosave area. Opening a saved game requires the save server.

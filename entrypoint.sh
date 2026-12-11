@@ -25,6 +25,8 @@ cache="/work/build-$key"
 mkdir -p "$cache"
 exec 9>"$cache/build.lock"
 flock 9
+# Each image version prepares the game in its own folder: drop the folders of earlier versions (about 270 MB each).
+find /work -mindepth 1 -maxdepth 1 -name 'build-*' ! -path "$cache" -exec rm -rf {} +
 
 # The cached copy of the game is only checked against NGUIdle_Data. If UnityPlayer.dll was copied
 # while it was still arriving (or the game folder changed), prepare everything again from the folder.
