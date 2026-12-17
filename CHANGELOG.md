@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-17
+
 - Use engine `v0.12.24`: the Yggdrasil fruit bars no longer slide from one fruit to another when a page button is clicked (what a click changes is shown at once), and enlarged sprites stay sharp instead of blurring.
 - The browser draws enlarged sprites sharp (each pixel of the art stays square, only its edge is smoothed over one screen pixel), like the engine's other renderers; at the game's own size nothing changes. A browser without `OES_standard_derivatives` keeps the previous drawing.
 
