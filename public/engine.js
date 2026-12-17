@@ -108,6 +108,7 @@ function renderer(canvas, engine) {
   const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false });
   if (!gl) throw new Error("Enable WebGL to play NGU Idle.");
   const program = gl.createProgram();
+  const sharp = !!gl.getExtension("OES_standard_derivatives");
   for (const [type, source] of [
     [gl.VERTEX_SHADER, `
       attribute vec2 position;
@@ -121,7 +122,7 @@ function renderer(canvas, engine) {
         pixel = uv;
         tint = color;
       }`],
-    [gl.FRAGMENT_SHADER, `
+    [gl.FRAGMENT_SHADER, `${sharp ? "#extension GL_OES_standard_derivatives : enable" : ""}
       #ifdef GL_FRAGMENT_PRECISION_HIGH
       precision highp float;
       #else
@@ -130,7 +131,18 @@ function renderer(canvas, engine) {
       uniform sampler2D image;
       varying vec2 pixel;
       varying vec4 tint;
-      void main() { gl_FragColor = texture2D(image, pixel) * tint; }`],
+      ${sharp ? `uniform vec2 texsize;
+      void main() {
+        vec2 uv = pixel;
+        if (texsize.x > 0.) {
+          // enlarged sprites keep the hard edges of their pixels, blended over one screen pixel (engine render::sharp_texel)
+          vec2 p = pixel * texsize;
+          vec2 b = clamp(fwidth(p), 1e-5, 1.);
+          vec2 t = p - .5 * b;
+          uv = (floor(t) + .5 + clamp((fract(t) - (1. - b)) / b, 0., 1.)) / texsize;
+        }
+        gl_FragColor = texture2D(image, uv) * tint;
+      }` : `void main() { gl_FragColor = texture2D(image, pixel) * tint; }`}`],
   ]) {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, source);
@@ -143,6 +155,7 @@ function renderer(canvas, engine) {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   const screen = gl.getUniformLocation(program, "screen");
+  const texsize = gl.getUniformLocation(program, "texsize");
   const buffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   for (const [name, count, type, normalized, offset] of [
@@ -173,6 +186,7 @@ function renderer(canvas, engine) {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       item.width = width;
+      item.height = height;
       textures.set(id, item);
     }
     if (nearest !== item.nearest) {
@@ -199,6 +213,9 @@ function renderer(canvas, engine) {
       if (x1 <= x0 || y1 <= y0) continue;
       texture(id, nearest, atlasDirty && id === 1 && textures.get(1)?.frame !== frame);
       if (id === 1) textures.get(id).frame = frame;
+      // the glyph atlas (1), the white texture (0) and nearest textures are drawn pixel for pixel already
+      const item = textures.get(id);
+      if (texsize) gl.uniform2f(texsize, id > 1 && !nearest ? item.width : 0, item.height);
       gl.scissor(x0, height - y1, x1 - x0, y1 - y0);
       gl.drawArrays(gl.TRIANGLES, first, size);
     }
