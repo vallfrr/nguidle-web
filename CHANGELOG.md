@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- `serde_json` 1.0.157: fixes three published vulnerabilities (RUSTSEC-2026-0649, 0650 and 0659).
 - The repository check refuses a player's save or profile database, whatever its name.
 - Fix: a page that loses its save to another device before it could save (network down, computer asleep) offers the game played there as a file; it was lost.
 - Fix: when another game takes the only autosave, the previous one is kept at `/before-load.txt`.
