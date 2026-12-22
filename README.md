@@ -26,11 +26,14 @@ once and removes the copy prepared by the previous version.
 
 The saves are in the `saves` folder next to `compose.yaml` (`NGU_SAVES`), owned by
 the owner of the game folder. Stopping, removing or updating the container,
-`docker compose down -v` and a power cut leave it intact. Before the first save
-of each day, the server copies the profile to `saves/backups/` and keeps the
-last 14 days. Copy the `saves` folder to back it up, or export individual saves
-in the game. To restore a day, run `docker compose stop`, copy that file over
-`saves/browser-profile.sqlite3` and run `docker compose start`. The
+`docker compose down -v` and a power cut leave it intact. When the game saves, the
+server first copies the profile to `saves/backups/`, once every 6 hours, and keeps the
+last 56 copies. Copy the `saves` folder to back it up, or export individual saves
+in the game. To restore a copy, run `docker compose stop`, delete
+`saves/browser-profile.sqlite3-wal` and `saves/browser-profile.sqlite3-shm` if they
+exist, copy that file over `saves/browser-profile.sqlite3` and run `docker compose start`.
+There is one autosave: when another game takes it, the previous one stays at
+`/before-load.txt` on the game's address and can be imported into an empty slot. The
 `build-cache` volume only holds generated files and is rebuilt if deleted. Set
 `NGU_FETCH_MILESTONE_ICONS=0` to skip the optional icon downloads. Achievement
 names and conditions remain available.

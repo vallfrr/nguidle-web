@@ -271,15 +271,18 @@ surface.addEventListener("drop", event => {
   else notice("Open Load Game and select an empty slot before importing.");
 });
 
+function downloadText(name, data) {
+  const url = URL.createObjectURL(new Blob([data], { type: "text/plain;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
 function download(slot) {
   try {
-    const data = saveService.snapshot(slot);
-    const url = URL.createObjectURL(new Blob([data], { type: "text/plain;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = slot == null ? "NGU-Current.txt" : slot === 0 ? "NGU-Autosave.txt" : "NGU-Slot-" + slot + ".txt";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    downloadText(slot == null ? "NGU-Current.txt" : slot === 0 ? "NGU-Autosave.txt" : "NGU-Slot-" + slot + ".txt", saveService.snapshot(slot));
     notice("Save exported.");
   } catch (error) { notice(error.message); }
 }
@@ -303,12 +306,20 @@ function applyResolution(width, height, fullscreen) {
   }
 }
 
-// Another device opened this save: this page has saved and handed it over, and stops.
-function leave() {
+// Another device opened this save: this page has saved and handed it over, and stops. `unsaved` is the game played here
+// when it could not be saved (the network was down, or the computer asleep): a click downloads it.
+function leave(unsaved) {
   engine = null;
   file.hidden = true;
   gameText.hidden = true;
-  showLoading(byId("loading"), "Playing on another device", "Reload this page to play here.");
+  const screen = byId("loading");
+  if (unsaved == null) {
+    showLoading(screen, "Playing on another device", "Reload this page to play here.");
+    return;
+  }
+  showLoading(screen, "Playing on another device", "The last minutes played here were not saved.", "Click to download them as a save file.");
+  screen.style.cursor = "pointer";
+  screen.addEventListener("click", () => downloadText("NGU-Unsaved.txt", unsaved));
 }
 
 let lastStep = 0;

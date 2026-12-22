@@ -11,6 +11,7 @@ import re
 import shutil
 import sqlite3
 import sys
+from threading import BoundedSemaphore
 from urllib.parse import urlsplit
 
 from profile_store import MAX_SAVE, Profile, Rejected
@@ -20,6 +21,9 @@ ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / "public"
 VENDOR = ROOT / "node_modules/@bjorn3/browser_wasi_shim/dist"
 STATIC = {"/": "index.html", "/app.js": "app.js", "/engine.js": "engine.js", "/saves.js": "saves.js", "/keys.js": "keys.js", "/loading.js": "loading.js", "/background.js": "background.js", "/clock.js": "clock.js", "/style.css": "style.css"}
+
+# A save request can carry up to 32 MB: this many are read at once, the others wait.
+UPLOADS = BoundedSemaphore(4)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -112,6 +116,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.download(self.server.assets / path[1:])
             elif re.fullmatch(r"/ui/[a-z]+\.(?:png|ttf)", path):
                 self.download(PUBLIC / "ui" / path[4:])
+            elif path == "/before-load.txt":
+                save = self.server.profile.previous_autosave()
+                if save:
+                    self.respond(200, save.encode())
+                else:
+                    self.respond(404, b"No other game has replaced the autosave yet.")
             elif path == "/healthz":
                 self.respond(200, b"OK\n")
             elif path in ("/api/profile", "/api/status"):
@@ -137,14 +147,15 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", ""))
             if not 0 < length <= 2 * MAX_SAVE + 8192 or self.headers.get("Transfer-Encoding"):
                 raise ValueError("Invalid request size.")
-            data = self.rfile.read(length)
-            if len(data) != length:
-                raise ValueError("Incomplete request.")
-            request = json.loads(data)
-            if not isinstance(request, dict):
-                raise ValueError("Expected a save request object.")
-            self.api(path[5:], request)
-        except (ValueError, UnicodeError) as error:
+            with UPLOADS:
+                data = self.rfile.read(length)
+                if len(data) != length:
+                    raise ValueError("Incomplete request.")
+                request = json.loads(data)
+                if not isinstance(request, dict):
+                    raise ValueError("Expected a save request object.")
+                self.api(path[5:], request)
+        except (ValueError, UnicodeError, RecursionError) as error:
             self.close_connection = True
             self.respond(400, str(error).encode())
         except (ConnectionError, TimeoutError):

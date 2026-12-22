@@ -183,16 +183,28 @@ class ProfileTests(unittest.TestCase):
             self.profile = Profile(location)
             self.assertEqual(self.query("profile")["files"]["slots/slot-1.txt"].encode(), b"first\r\nsecond\r\n")
 
-    def test_the_days_first_write_keeps_the_previous_profile_and_old_copies_expire(self):
+    def test_loading_another_game_keeps_the_autosave_it_replaces(self):
+        self.query("claim", slot=2)
+        self.query("autosave", slot=2, save="long game")
+        self.assertIsNone(self.profile.previous_autosave())
+        self.query("release", slot=2)
+        self.query("claim", slot=3)
+        self.query("autosave", slot=3, save="other game")
+        latest = self.query("autosave", slot=3, save="other game, later")
+        self.assertEqual(self.profile.previous_autosave(), "long game")
+        self.assertEqual(latest["files"]["NGUSaveSteam.txt"], "other game, later")
+        self.assertNotIn("before-load.txt", latest["files"])
+
+    def test_the_periods_first_write_keeps_the_previous_profile_and_old_copies_expire(self):
         backups = self.location / "backups"
         backups.mkdir()
-        for day in range(1, 20):
-            (backups / f"profile-2026-01-{day:02}.sqlite3").write_bytes(b"")
+        for day in range(1, 60):
+            (backups / f"profile-2025-{day // 28 + 1:02}-{day % 28 + 1:02}-06h.sqlite3").write_bytes(b"")
         self.write("before")
         revision = self.query("profile")["revisions"]["slots/slot-1.txt"]
-        self.write("after", revision)  # same day: the copy is not replaced
+        self.write("after", revision)  # same period: the copy is not replaced
         copies = sorted(backups.glob("profile-*.sqlite3"))
-        self.assertEqual(len(copies), 14)
+        self.assertEqual(len(copies), 56)
         restored = Profile.__new__(Profile)
         restored.database = copies[-1]
         self.assertNotIn("slots/slot-1.txt", restored._query("profile", "desktop", {})["files"])

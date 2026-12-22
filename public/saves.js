@@ -24,7 +24,8 @@ export async function initialProfile() {
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-// `leave` is called once this page no longer holds its save: another device opened it.
+// `leave` is called once this page no longer holds its save: another device opened it. It receives the game played here
+// when the server could not take it, null when nothing is lost.
 export function saves(engine, initial, indicate, stop, leave) {
   let profile = initial ?? { files: {}, locked: [], revisions: {} };
   let online = initial != null;
@@ -126,23 +127,30 @@ export function saves(engine, initial, indicate, stop, leave) {
 
   // This page saves what it has, gives the save back and stops: the other device continues from there.
   async function handOver() {
+    let saved = false;
     try {
       if (!lostLease) {
         await write(diff());
         if (active === held) await api("autosave", { slot: held, save: snapshot() });
+        saved = true;
       }
     } catch (error) {
       if (error instanceof WebAssembly.RuntimeError) throw error;
     }
     await api("release", { slot: held }).catch(() => {});
-    disconnect();
+    disconnect(saved);
   }
 
-  function disconnect() {
+  function disconnect(saved = false) {
     if (left) return;
     left = true;
+    let unsaved = null;
+    if (!saved && active != null) {
+      try { unsaved = snapshot(); }
+      catch (error) { if (error instanceof WebAssembly.RuntimeError) throw error; }
+    }
     held = null;
-    leave();
+    leave(unsaved);
   }
 
   async function claim(slot) {

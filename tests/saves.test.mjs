@@ -70,7 +70,7 @@ async function fixture(routes = {}, initial = profile(), createOnGrant = false, 
     },
   };
   const client = module.namespace.saves(engine, initial, message => notices.push(message), () => assert.fail("game stopped"),
-    () => left.push(true));
+    unsaved => left.push(unsaved));
   return {
     client, requests, commands, events, notices, left, hide: () => { document.hidden = true; }, initialProfile: module.namespace.initialProfile,
     async frame(meta, time) {
@@ -146,7 +146,7 @@ test("a save opened on another device stops this page without writing", async ()
   await scenario.frame({ request: null, active: 1 }, 30_000);
   await scenario.frame({ request: null, active: 1 }, 30_001);
   assert.deepEqual(scenario.requests.map(([action]) => action), ["claim", "renew"]);
-  assert.equal(scenario.left.length, 1);
+  assert.deepEqual(scenario.left, ["live save"], "the page offers the game it could not save");
   scenario.events.get("pagehide")({ persisted: false });
   assert.deepEqual(scenario.requests.map(([action]) => action), ["claim", "renew"]);
 });
@@ -178,7 +178,21 @@ test("hands the save over when another device asks for it", async () => {
   await scenario.frame({ request: null, active: 1 }, 4_000);
   for (let i = 0; i < 4; i++) await setImmediate();
   assert.deepEqual(scenario.requests.map(([action]) => action), ["claim", "status", "autosave", "release"]);
-  assert.equal(scenario.left.length, 1);
+  assert.deepEqual(scenario.left, [null]);
+});
+
+test("offers the game as a file when the handover could not save it", async () => {
+  const scenario = await fixture({
+    claim: () => profile(),
+    status: () => profile({ handover: [1] }),
+    autosave: () => new Response("Save server unavailable.", { status: 503 }),
+    release: () => profile(),
+  });
+  await scenario.frame({ request: 1, active: null }, 0);
+  await scenario.frame({ request: null, active: 1 }, 2_000);
+  await scenario.frame({ request: null, active: 1 }, 4_000);
+  for (let i = 0; i < 4; i++) await setImmediate();
+  assert.deepEqual(scenario.left, ["live save"]);
 });
 
 test("keeps autosaving while the tab is hidden", async () => {
