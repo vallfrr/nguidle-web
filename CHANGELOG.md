@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- The repository check refuses a player's save or profile database, whatever its name.
 - Fix: a page that loses its save to another device before it could save (network down, computer asleep) offers the game played there as a file; it was lost.
 - Fix: when another game takes the only autosave, the previous one is kept at `/before-load.txt`.
 - The server refuses a damaged or cut save (anything that is not a complete save of the game) and keeps the previous one.

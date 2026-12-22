@@ -29,6 +29,12 @@ def names(*args):
     return set(git(*args).split("\0")) - {""}
 
 
+def is_player_data(path):
+    """A save (base64 of a .NET serialized object) or an SQLite file, whatever its name."""
+    with path.open("rb") as stream:
+        return stream.read(20).lstrip().startswith((b"AAEAAAD/////", b"SQLite format 3"))
+
+
 def added_lines(base, name):
     diff = git("diff", "--no-ext-diff", "--unified=0", base, "--", name)
     for line in diff.splitlines():
@@ -72,6 +78,8 @@ def main():
             continue
         if path.parts[len(ROOT.parts)] in LOCAL_FOLDERS or path.suffix.lower() in BUILD_ARTIFACTS:
             problems.append(f"{name}: local output or generated binary")
+        elif is_player_data(path):
+            problems.append(f"{name}: a player's save or profile database")
         elif path.stat().st_size > 1024 * 1024:
             with path.open("rb") as stream:
                 if b"\0" in stream.read(8192):
