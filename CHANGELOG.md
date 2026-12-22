@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Fix: a page that loses its save to another device before it could save (network down, computer asleep) offers the game played there as a file; it was lost.
+- Fix: when another game takes the only autosave, the previous one is kept at `/before-load.txt`.
+- The server copies the profile every 6 hours of play instead of once a day (56 copies kept), reads at most four uploads at once and answers a too deeply nested request with an error. The restore steps in the README delete the old SQLite journal.
+
 ## [0.4.3] - 2026-12-17
 
 - Use engine `v0.12.24`: the Yggdrasil fruit bars no longer slide from one fruit to another when a page button is clicked (what a click changes is shown at once), and enlarged sprites stay sharp instead of blurring.

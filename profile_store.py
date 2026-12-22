@@ -17,7 +17,11 @@ LEASE_SECONDS = 120
 HANDOVER_SECONDS = 10
 # A request stops counting when the asking device stops repeating it (its tab was closed).
 HANDOVER_FRESH = 5
-BACKUP_DAYS = 14
+# One copy of the profile per period of BACKUP_HOURS with a change, the last BACKUPS of them.
+BACKUP_HOURS = 6
+BACKUPS = 56
+# The autosave of the previous game, kept when another game takes the only autosave. Not sent to the pages.
+PREVIOUS_AUTOSAVE = "before-load.txt"
 
 
 class Rejected(ValueError):
@@ -55,6 +59,11 @@ class Profile:
                             name, path.read_bytes().decode("utf-8-sig"), path.stat().st_mtime_ns // 1_000_000,
                         ))
 
+    def previous_autosave(self):
+        with closing(self.connect()) as db:
+            row = db.execute("SELECT value FROM files WHERE name = ?", (PREVIOUS_AUTOSAVE,)).fetchone()
+        return row and row[0]
+
     def connect(self):
         db = sqlite3.connect(self.database, timeout=10)
         db.execute("PRAGMA synchronous = FULL")  # a power cut never loses a confirmed save
@@ -63,15 +72,16 @@ class Profile:
     def query(self, action, owner, request):
         if action in ("write", "autosave"):
             try:
-                self.backup()  # before the day's first change, so a bad write stays recoverable
+                self.backup()  # before the period's first change, so a bad write stays recoverable
             except (OSError, sqlite3.Error) as error:
-                print(f"Warning: daily save backup failed: {error}", file=sys.stderr, flush=True)
+                print(f"Warning: save backup failed: {error}", file=sys.stderr, flush=True)
         return self._query(action, owner, request)
 
     def backup(self):
-        """Keep one copy of the profile per day for the last BACKUP_DAYS days, next to it."""
+        """Keep a copy of the profile every BACKUP_HOURS hours, next to it."""
         folder = self.database.parent / "backups"
-        target = folder / f"profile-{time.strftime('%Y-%m-%d')}.sqlite3"
+        now = time.localtime()
+        target = folder / f"profile-{time.strftime('%Y-%m-%d', now)}-{now.tm_hour // BACKUP_HOURS * BACKUP_HOURS:02}h.sqlite3"
         if target.exists():
             return
         folder.mkdir(exist_ok=True)
@@ -79,7 +89,7 @@ class Profile:
         with closing(self.connect()) as source, closing(sqlite3.connect(pending)) as copy:
             source.backup(copy)
         pending.replace(target)
-        for old in sorted(folder.glob("profile-*.sqlite3"))[:-BACKUP_DAYS]:
+        for old in sorted(folder.glob("profile-*.sqlite3"))[:-BACKUPS]:
             old.unlink()
 
     def _query(self, action, owner, request):
@@ -97,7 +107,8 @@ class Profile:
                 slot for slot, (holder, until, wanted, since, seen) in leases.items()
                 if holder == owner and until > now and wanted not in (None, owner) and now - seen < HANDOVER_FRESH
             )
-            modified = {name: stamp or int(now * 1000) for name, stamp in db.execute("SELECT name, modified FROM files")}
+            entries.pop(PREVIOUS_AUTOSAVE, None)
+            modified = {name: stamp or int(now * 1000) for name, stamp in db.execute("SELECT name, modified FROM files") if name in entries}
             version = hashlib.sha256(json.dumps(sorted(modified.items())).encode()).hexdigest()
             if waiting:
                 result = None
@@ -145,6 +156,9 @@ class Profile:
                     value = self.validate(request.get("save"))
                     if not value:
                         raise ValueError("Autosave is empty.")
+                    previous = entries.get("NGUSaveSteam.txt") or entries.get("NGUSave.txt")
+                    if previous and auto != slot:
+                        self.put(db, entries, PREVIOUS_AUTOSAVE, previous)
                     metadata = f"{slot}\n{hashlib.md5(value.encode()).hexdigest()}"
                     self.put(db, entries, "NGUSaveSteam.txt", value)
                     self.put(db, entries, "NGUSave.txt", None)
