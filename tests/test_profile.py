@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from profile_store import HANDOVER_FRESH, HANDOVER_SECONDS, LEASE_SECONDS, Profile, Rejected
+from profile_store import HANDOVER_FRESH, HANDOVER_SECONDS, LEASE_SECONDS, Profile, Rejected, whole_save
 from server import is_loopback, trusted_host
 
 
@@ -32,6 +32,10 @@ class ProfileTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.location = Path(folder.name)
         self.profile = Profile(self.location)
+        # These tests are about who may write and what is kept: short readable texts stand for the saves.
+        whole = patch("profile_store.whole_save", return_value=True)
+        whole.start()
+        self.addCleanup(whole.stop)
 
     def query(self, operation, owner="desktop", **request):
         return self.profile.query(operation, owner, request)
@@ -182,6 +186,20 @@ class ProfileTests(unittest.TestCase):
             (location / "slots/slot-1.txt").write_bytes(b"first\r\nsecond\r\n")
             self.profile = Profile(location)
             self.assertEqual(self.query("profile")["files"]["slots/slot-1.txt"].encode(), b"first\r\nsecond\r\n")
+
+    def test_a_damaged_save_never_replaces_a_good_one(self):
+        good = base64.b64encode(b"\0\1\0\0\0\xff\xff\xff\xff" + b"save" * 750 + b"\x0b").decode()
+        self.query("claim", slot=1)
+        with patch("profile_store.whole_save", whole_save):
+            self.query("autosave", slot=1, save=good + "\n")
+            slot = self.write(good, slot=1)["revisions"]["slots/slot-1.txt"]
+            for bad in (good[:-8], good[:1000], good[4:], "undefined", "<html>502</html>", " "):
+                with self.assertRaises(ValueError, msg=bad[:20]):
+                    self.query("autosave", slot=1, save=bad)
+                with self.assertRaises(ValueError, msg=bad[:20]):
+                    self.write(bad, slot, slot=1)
+            files = self.query("profile")["files"]
+        self.assertEqual((files["NGUSaveSteam.txt"], files["slots/slot-1.txt"]), (good + "\n", good))
 
     def test_loading_another_game_keeps_the_autosave_it_replaces(self):
         self.query("claim", slot=2)

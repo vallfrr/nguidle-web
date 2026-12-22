@@ -1,5 +1,6 @@
 """SQLite store for one browser save profile."""
 
+import base64
 from contextlib import closing
 import hashlib
 import json
@@ -28,6 +29,15 @@ class Rejected(ValueError):
     def __init__(self, status, message):
         super().__init__(message)
         self.status = status
+
+
+def whole_save(value):
+    """Whether a text is a complete save of the game: base64 of a .NET serialized object, from its header to its end mark."""
+    try:
+        data = base64.b64decode(value.strip(), validate=True)
+    except ValueError:
+        return False
+    return data.startswith(b"\0\1\0\0\0\xff\xff\xff\xff") and data.endswith(b"\x0b")
 
 
 class Profile:
@@ -156,6 +166,8 @@ class Profile:
                     value = self.validate(request.get("save"))
                     if not value:
                         raise ValueError("Autosave is empty.")
+                    if not whole_save(value):
+                        raise ValueError("Damaged autosave refused: the previous one is kept.")
                     previous = entries.get("NGUSaveSteam.txt") or entries.get("NGUSave.txt")
                     if previous and auto != slot:
                         self.put(db, entries, PREVIOUS_AUTOSAVE, previous)
@@ -199,6 +211,8 @@ class Profile:
             if stale and name != "achievements.json":
                 raise Rejected(409, "The save was changed on another device. Open the slot again.")
             value = self.validate(change.get("value"))
+            if name.startswith("slots/") and value is not None and not whole_save(value):
+                raise ValueError("Damaged save refused: the previous one is kept.")
             if name == "achievements.json":
                 value = self.merge_achievements(current, value)
             self.put(db, entries, name, value)
