@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.4.11] - 2026-12-23
+
+- Use engine `v0.12.31`: a late save asks less of the processor, up to 40 % with every system at work, and a game opened after a long absence with hacks running opens faster.
+
 ## [0.4.10] - 2026-12-23
 
 - The game can also be installed on a phone when its address is behind a password asked by the browser.
