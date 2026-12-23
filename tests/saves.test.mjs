@@ -19,7 +19,7 @@ async function fixture(routes = {}, initial = profile(), createOnGrant = false, 
   const notices = [];
   const left = [];
   const events = new Map();
-  const document = { hidden: false };
+  const document = { hidden: false, addEventListener: (name, handler) => events.set(name, handler) };
   const disk = new Map();
   let now = 0;
   const context = createContext({
@@ -72,7 +72,7 @@ async function fixture(routes = {}, initial = profile(), createOnGrant = false, 
   const client = module.namespace.saves(engine, initial, message => notices.push(message), () => assert.fail("game stopped"),
     unsaved => left.push(unsaved));
   return {
-    client, requests, commands, events, notices, left, hide: () => { document.hidden = true; }, initialProfile: module.namespace.initialProfile,
+    client, requests, commands, events, notices, left, hide: () => { document.hidden = true; events.get("visibilitychange")(); return setImmediate(); }, initialProfile: module.namespace.initialProfile,
     async frame(meta, time) {
       now = time;
       client.update(meta, time);
@@ -193,6 +193,23 @@ test("offers the game as a file when the handover could not save it", async () =
   await scenario.frame({ request: null, active: 1 }, 4_000);
   for (let i = 0; i < 4; i++) await setImmediate();
   assert.deepEqual(scenario.left, ["live save"]);
+});
+
+test("saves at once when the tab is left", async () => {
+  const scenario = await fixture({
+    claim: () => profile({ locked: [1] }), write: () => profile({ locked: [1] }), status: () => profile({ locked: [1] }),
+    autosave: ({ slot, save }) => {
+      assert.deepEqual([slot, save], [1, "live save"]);
+      return profile({ locked: [1] });
+    },
+  });
+  await scenario.hide(); // no game yet: nothing to save
+  await scenario.frame({ request: 1, active: null, home: true }, 0);
+  await scenario.frame({ request: null, active: 1, home: false }, 5_000);
+  const saves = () => scenario.requests.filter(([action]) => action === "autosave").length;
+  assert.equal(saves(), 0);
+  await scenario.hide();
+  assert.equal(saves(), 1);
 });
 
 test("keeps autosaving while the tab is hidden", async () => {

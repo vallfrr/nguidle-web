@@ -40,6 +40,7 @@ export function saves(engine, initial, indicate, stop, leave) {
   let background;
   let handover = false;
   let left = false;
+  let lastMeta = null;
   const blocked = () => profile.locked.reduce((mask, slot) => mask | 1 << slot, 0);
   const available = () => online && !lostLease;
 
@@ -253,6 +254,13 @@ export function saves(engine, initial, indicate, stop, leave) {
     finally { busy = false; }
   }
 
+  // The tab is left (another tab or application, a locked phone): save at once, a phone may stop or close the page
+  // before the next autosave.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden || held == null || lastMeta == null) return;
+    autosaveAt = 0;
+    if (!busy) background = poll({ ...lastMeta, request: null }, performance.now(), false);
+  });
   window.addEventListener("pagehide", event => {
     if (held !== null && !event.persisted) {
       navigator.sendBeacon("/api/release", JSON.stringify({ owner, slot: held }));
@@ -267,6 +275,7 @@ export function saves(engine, initial, indicate, stop, leave) {
   signal();
   return {
     update(meta, now) {
+      lastMeta = meta;
       const refresh = now >= previousPoll;
       if (!busy && (refresh || meta.active !== active || meta.request != null)) {
         if (refresh) previousPoll = now + 1700;

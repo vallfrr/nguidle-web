@@ -82,7 +82,7 @@ the original files.
   game keeps running in the browser and shows **Save server unavailable**
   in the autosave area. Opening a saved game requires the save server.
 - The active game autosaves about every 30 seconds, also while its tab is
-  hidden. Opening a save that another device is playing moves it here: the
+  hidden, and at once when you leave the tab. Opening a save that another device is playing moves it here: the
   other device saves, leaves and shows **Playing on another device**
   (reload it to take the save back). A device that does not answer (asleep,
   offline) loses the save after 10 seconds and keeps only its last autosave.
