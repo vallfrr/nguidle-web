@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.4.6] - 2026-12-23
+
+- Use engine `v0.12.26`: the automatic boost and merge do 65 to 70 % less work on a late save, and Console Mode has its number pad on large amounts, a clean Loadouts page and no text under a scrollbar.
+
 ## [0.4.5] - 2026-12-23
 
 The first published image of 0.4.4, whose upload had failed.
