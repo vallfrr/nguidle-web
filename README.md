@@ -68,8 +68,11 @@ the original files.
   On a computer, click the game to give it keyboard
   focus. F1 switches between game shortcuts and focus navigation.
 - The D-pad or left stick moves focus on standard gamepads. The south
-  button activates, the east button goes back, the shoulders change menus,
-  and the right stick scrolls.
+  button activates, the east button goes back and the right stick scrolls.
+  A short press on a shoulder changes menu. **Settings → Console Mode**
+  makes everything larger for a screen seen from a distance and gives the
+  gamepad the controls of the Vita version: hold the left shoulder for the
+  menu list, the right one for shortcuts, the north button for information.
 - **Create New Game** asks for a numbered slot. **Load Autosave** opens the
   last server autosave. In **Load Game**, select an empty slot to use
   **Import Save File** or drop a save onto the game. Select a filled slot

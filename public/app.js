@@ -3,6 +3,7 @@ import { initialProfile, saves } from '/saves.js';
 import { gameKey } from '/keys.js';
 import { showLoading } from '/loading.js';
 import { keepRunning } from '/background.js';
+import { inUse, readGamepads, textButtons } from '/gamepad.js';
 
 const byId = (id) => document.getElementById(id);
 const canvas = byId("game");
@@ -30,14 +31,9 @@ let waitingForTextClose = false;
 
 
 function enqueue(event) {
-  if (event.type === "navigate" || event.type === "scroll") mousePosition = undefined;
+  if (event.type === "navigate") mousePosition = undefined;
   const last = pending.at(-1);
   if (event.type === "move" && last?.type === "move") pending.pop();
-  if (event.type === "scroll" && last?.type === "scroll") {
-    last.x += event.x;
-    last.y += event.y;
-    return;
-  }
   if (pending.length < 96) pending.push(event);
 }
 
@@ -155,44 +151,18 @@ window.addEventListener("blur", () => {
   enqueue({ type: "reset" });
 });
 
-let gamepadButtons = new Set();
-let lastDirection = "";
-let repeatAfter = 0;
+const readText = textButtons();
 let lastPad = 0;
-const stick = (axis) => {
-  const v = axis || 0;
-  return Math.sign(v) * Math.max(0, (Math.abs(v) - .22) / .78);
-};
+// The raw state goes to the engine, which decodes taps, holds, repeats and dead zones as on the other platforms.
 function pollGamepad(now) {
-  const dt = Math.min(.05, (now - lastPad) / 1000);
+  const seconds = Math.min(.05, (now - lastPad) / 1000);
   lastPad = now;
-  const pad = Array.from(navigator.getGamepads?.() ?? []).find(Boolean);
-  if (!pad || textOpen || document.hidden) {
-    gamepadButtons.clear();
-    lastDirection = "";
-    return;
-  }
-  const pressed = (index) => pad.buttons[index]?.pressed;
-  const current = new Set();
-  for (const [index, action] of [[0, "activate"], [1, "back"], [4, "prev"], [5, "next"]]) {
-    if (pressed(index)) {
-      current.add(index);
-      if (!gamepadButtons.has(index)) enqueue({ type: "navigate", action });
-    }
-  }
-  gamepadButtons = current;
-  const direction = pressed(12) || pad.axes[1] < -.5 ? "up"
-    : pressed(13) || pad.axes[1] > .5 ? "down"
-    : pressed(14) || pad.axes[0] < -.5 ? "left"
-    : pressed(15) || pad.axes[0] > .5 ? "right" : "";
-  if (direction && (direction !== lastDirection || now >= repeatAfter)) {
-    enqueue({ type: "navigate", action: direction });
-    repeatAfter = now + (direction === lastDirection ? 120 : 400);
-  }
-  lastDirection = direction;
-  const x = -stick(pad.axes[2]) * 390 * dt;
-  const y = stick(pad.axes[3]) * 390 * dt;
-  if (x || y) enqueue({ type: "scroll", x, y });
+  const raw = document.hidden ? null : readGamepads(navigator.getGamepads?.() ?? []);
+  if (!raw) return;
+  if (inUse(raw)) mousePosition = undefined;
+  const { state, answer } = readText(raw, textOpen);
+  if (answer !== undefined) endText(answer);
+  enqueue({ type: "gamepad", ...state, seconds });
 }
 
 function place(element, rect) {

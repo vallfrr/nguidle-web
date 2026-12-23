@@ -88,7 +88,7 @@ with sync_playwright() as playwright:
       hoverTest(['focus_at,85,450']);
       const buttons = Array.from({ length: 16 }, (_, i) => ({ pressed: i === 12 }));
       Object.defineProperty(navigator, "getGamepads", {
-        value: () => [{ buttons, axes: [0, 0, 0, 0] }],
+        value: () => [{ connected: true, buttons, axes: [0, 0, 0, 0] }],
       });
       setTimeout(() => { buttons[12].pressed = false; }, 90);
     }""")
