@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The game is saved as soon as its tab is left (another tab or application, a locked phone) instead of at the next autosave, up to 30 seconds later: a phone may close the page before that.
+
 ## [0.4.7] - 2026-12-23
 
 - Use engine `v0.12.27`: with a gamepad, the d-pad and the stick go where they point on every page, each page opens on the control one comes for, circle returns to the page one came from, and pages open faster. Numbers are written like the original in every case.
