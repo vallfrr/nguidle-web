@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.4.10] - 2026-12-23
+
+- The game can also be installed on a phone when its address is behind a password asked by the browser.
+
 ## [0.4.9] - 2026-12-23
 
 - Use engine `v0.12.30`: a late save asks less of the processor, up to half with every NGU running, and Save Game and Load Game open faster.
