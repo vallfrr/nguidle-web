@@ -20,7 +20,7 @@ from profile_store import MAX_SAVE, Profile, Rejected
 ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / "public"
 VENDOR = ROOT / "node_modules/@bjorn3/browser_wasi_shim/dist"
-STATIC = {"/": "index.html", "/app.js": "app.js", "/engine.js": "engine.js", "/saves.js": "saves.js", "/keys.js": "keys.js", "/loading.js": "loading.js", "/background.js": "background.js", "/clock.js": "clock.js", "/gamepad.js": "gamepad.js", "/style.css": "style.css"}
+STATIC = {"/": "index.html", "/app.js": "app.js", "/engine.js": "engine.js", "/saves.js": "saves.js", "/keys.js": "keys.js", "/loading.js": "loading.js", "/background.js": "background.js", "/clock.js": "clock.js", "/gamepad.js": "gamepad.js", "/style.css": "style.css", "/manifest.webmanifest": "manifest.webmanifest", "/icon.png": "icon.png", "/icon-maskable.png": "icon-maskable.png"}
 
 # A save request can carry up to 32 MB: this many are read at once, the others wait.
 UPLOADS = BoundedSemaphore(4)
@@ -53,7 +53,7 @@ class Handler(BaseHTTPRequestHandler):
         if not path.is_file():
             self.respond(404, b"Not found.")
             return
-        media = {".wasm": "application/wasm", ".js": "text/javascript"}.get(path.suffix)
+        media = {".wasm": "application/wasm", ".js": "text/javascript", ".webmanifest": "application/manifest+json"}.get(path.suffix)
         media = media or mimetypes.guess_type(path.name)[0] or "application/octet-stream"
         headers = {}
         if path.name == "game.pak":

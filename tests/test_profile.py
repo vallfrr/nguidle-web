@@ -1,5 +1,6 @@
 import base64
 from concurrent.futures import ThreadPoolExecutor
+import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -7,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from profile_store import HANDOVER_FRESH, HANDOVER_SECONDS, LEASE_SECONDS, Profile, Rejected, whole_save
-from server import is_loopback, trusted_host
+from server import PUBLIC, STATIC, is_loopback, trusted_host
 
 
 class BindingTests(unittest.TestCase):
@@ -16,6 +17,13 @@ class BindingTests(unittest.TestCase):
             self.assertTrue(is_loopback(address), address)
         for address in ("0.0.0.0", "192.168.0.20", "[::]", "example.test"):
             self.assertFalse(is_loopback(address), address)
+
+    def test_every_page_file_and_the_icons_of_the_installed_game_are_served(self):
+        for name in STATIC.values():
+            self.assertTrue((PUBLIC / name).is_file(), name)
+        manifest = json.loads((PUBLIC / "manifest.webmanifest").read_text(encoding="utf-8"))
+        for icon in manifest["icons"]:
+            self.assertIn(icon["src"], STATIC)
 
     def test_foreign_domains_cannot_reach_the_server(self):
         for host in ("localhost:8080", "127.0.0.1", "192.168.1.5:8080", "[::1]:8080", "nas", "game.localhost", "play.example.com"):
