@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.4.13] - 2026-12-23
+
+- Use engine `v0.12.33`: in console mode, long texts scroll to their end, each tab opens at its top, and the rows of the Steam achievements are evenly spaced.
+
 ## [0.4.12] - 2026-12-23
 
 - Use engine `v0.12.32`: in console mode, titles and texts keep room around them on every page; a long text costs less to draw, and the large pictures of a page no longer hold the game when it opens.
