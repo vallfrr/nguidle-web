@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+## [0.4.8] - 2026-12-23
+
+- Use engine `v0.12.28`: a late save asks up to a third less of the processor.
 - The game is saved as soon as its tab is left (another tab or application, a locked phone) instead of at the next autosave, up to 30 seconds later: a phone may close the page before that.
 
 ## [0.4.7] - 2026-12-23
