@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+## [0.4.9] - 2026-12-23
+
+- Use engine `v0.12.30`: a late save asks less of the processor, up to half with every NGU running, and Save Game and Load Game open faster.
 - The game can be installed on a phone or a tablet (HTTPS address needed): it gets its own icon and opens full screen in landscape, without the browser's bars.
 - On a phone or a tablet the game is always in landscape: held upright, the picture is turned a quarter to use the whole screen. It stays clear of the notch, and a typed number is no longer cut at the top on a small screen.
 
