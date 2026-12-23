@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.4.12] - 2026-12-23
+
+- Use engine `v0.12.32`: in console mode, titles and texts keep room around them on every page; a long text costs less to draw, and the large pictures of a page no longer hold the game when it opens.
+
 ## [0.4.11] - 2026-12-23
 
 - Use engine `v0.12.31`: a late save asks less of the processor, up to 40 % with every system at work, and a game opened after a long absence with hacks running opens faster.
