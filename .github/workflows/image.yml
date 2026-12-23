@@ -41,5 +41,6 @@ jobs:
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           for tag in "$GITHUB_REF_NAME" latest; do
             docker tag nguidle-web:ci "$image:$tag"
-            docker push "$image:$tag"
+            # The registry sometimes answers "unknown blob" for a layer it has just received; the next push finds it.
+            docker push "$image:$tag" || { sleep 15; docker push "$image:$tag"; } || { sleep 60; docker push "$image:$tag"; }
           done
