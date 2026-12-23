@@ -96,7 +96,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 [[package]]
 name = "cil-interp"
 version = "0.1.0"
-source = "git+https://github.com/vallfrr/nguidle-rust.git?tag=v0.12.28#b6b6e79ae7a367e5367a0e58e3b4f8bad2d83257"
+source = "git+https://github.com/vallfrr/nguidle-rust.git?tag=v0.12.30#f005bbd1ee8c55b44cc7a715f592ad11318b4884"
 
 [[package]]
 name = "cipher"
@@ -111,7 +111,7 @@ dependencies = [
 [[package]]
 name = "clr"
 version = "0.1.0"
-source = "git+https://github.com/vallfrr/nguidle-rust.git?tag=v0.12.28#b6b6e79ae7a367e5367a0e58e3b4f8bad2d83257"
+source = "git+https://github.com/vallfrr/nguidle-rust.git?tag=v0.12.30#f005bbd1ee8c55b44cc7a715f592ad11318b4884"
 dependencies = [
  "aes",
  "cil-interp",
@@ -472,7 +472,7 @@ checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 [[package]]
 name = "platform-api"
 version = "0.1.0"
-source = "git+https://github.com/vallfrr/nguidle-rust.git?tag=v0.12.28#b6b6e79ae7a367e5367a0e58e3b4f8bad2d83257"
+source = "git+https://github.com/vallfrr/nguidle-rust.git?tag=v0.12.30#f005bbd1ee8c55b44cc7a715f592ad11318b4884"
 
 [[package]]
 name = "png"
@@ -569,7 +569,7 @@ checksum = "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d"
 [[package]]
 name = "save-format"
 version = "0.1.0"
-source = "git+https://github.com/vallfrr/nguidle-rust.git?tag=v0.12.28#b6b6e79ae7a367e5367a0e58e3b4f8bad2d83257"
+source = "git+https://github.com/vallfrr/nguidle-rust.git?tag=v0.12.30#f005bbd1ee8c55b44cc7a715f592ad11318b4884"
 
 [[package]]
 name = "scroll"
