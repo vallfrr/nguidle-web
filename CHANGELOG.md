@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-23
+
+- Use engine `v0.12.25`: a new card can be cast at once (it needed the game to be saved and loaded again), a save that cannot be written is announced, and the game uses about a fifth fewer processor instructions.
+- The gamepad does in the browser what it does on the other platforms: menu list, shortcuts, information, picking items up and putting them down, number pad. Console Mode and its text size work too, and cross and circle confirm or cancel a text being typed.
 - `serde_json` 1.0.157: fixes three published vulnerabilities (RUSTSEC-2026-0649, 0650 and 0659).
 - The repository check refuses a player's save or profile database, whatever its name.
 - Fix: a page that loses its save to another device before it could save (network down, computer asleep) offers the game played there as a file; it was lost.

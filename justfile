@@ -17,4 +17,5 @@ check:
     node --check public/loading.js
     node --check public/background.js
     node --check public/clock.js
-    node --experimental-vm-modules --test tests/saves.test.mjs tests/keys.test.mjs
+    node --check public/gamepad.js
+    node --experimental-vm-modules --test tests/saves.test.mjs tests/keys.test.mjs tests/gamepad.test.mjs

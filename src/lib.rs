@@ -10,8 +10,6 @@ use serde::Deserialize;
 use serde_json::{json, value::RawValue, Value};
 use std::cell::RefCell;
 
-const WIDTH: f32 = 960.0;
-const HEIGHT: f32 = 600.0;
 // Ignore legacy resolution requests during the first 120 engine frames.
 const STARTUP_RESOLUTION_GUARD_FRAMES: u64 = 120;
 
@@ -42,9 +40,12 @@ enum Event {
     Navigate {
         action: String,
     },
-    Scroll {
-        x: f32,
-        y: f32,
+    /// Buttons and sticks as read this frame (`clr::gamepad::State`).
+    Gamepad {
+        buttons: u32,
+        left: (f32, f32),
+        right: (f32, f32),
+        seconds: f32,
     },
     Text {
         value: Option<String>,
@@ -84,17 +85,8 @@ struct View {
 }
 
 impl View {
-    fn scale(&self) -> f32 {
-        (self.width as f32 / WIDTH).min(self.height as f32 / HEIGHT)
-    }
-
-    fn top(&self) -> f32 {
-        (self.height as f32 - HEIGHT * self.scale()) / 2.0
-    }
-
-    /// Game rectangle (y up from the top of the screen, game pixels) to page fractions.
-    fn rect(&self, [x0, y0, x1, y1]: [f32; 4]) -> [f32; 4] {
-        let (scale, top) = (self.scale(), self.top());
+    /// Game rectangle (from the top of the screen, game pixels) to page fractions, with the session's scale and top margin.
+    fn rect(&self, [x0, y0, x1, y1]: [f32; 4], (scale, top): (f32, f32)) -> [f32; 4] {
         let x = |coord| coord * scale / self.width as f32;
         let y = |coord| (coord * scale + top) / self.height as f32;
         [x(x0), y(y0), x(x1), y(y1)]
@@ -204,9 +196,9 @@ pub extern "C" fn web_frame(width: u32, height: u32, seconds: f32, visible: u32)
         if visible != 0 {
             s.session.draw(&mut s.draw);
         }
-        let view = s.view;
+        let (view, fit) = (s.view, s.session.view());
         let text = s.session.text_field().map(|t| {
-            json!({"value": t.value, "max": t.max, "numeric": t.numeric, "rect": view.rect(t.rect)})
+            json!({"value": t.value, "max": t.max, "numeric": t.numeric, "rect": view.rect(t.rect, fit)})
         });
         let file = s.session.hosted_file_request();
         let resolution = s
@@ -215,7 +207,7 @@ pub extern "C" fn web_frame(width: u32, height: u32, seconds: f32, visible: u32)
         let import = s
             .session
             .hosted_import_control()
-            .map(|(slot, rect)| (slot, view.rect(rect)));
+            .map(|(slot, rect)| (slot, view.rect(rect, fit)));
         let sounds = s.session.take_sounds();
         s.output = serde_json::to_vec(&json!({
             "active": s.session.hosted_active_slot(), "request": s.session.hosted_requested_slot(),
@@ -307,7 +299,19 @@ impl State {
                 };
                 self.session.action(action);
             }
-            Event::Scroll { x, y } => self.session.scroll(x, y),
+            Event::Gamepad {
+                buttons,
+                left,
+                right,
+                seconds,
+            } => self.session.gamepad(
+                clr::gamepad::State {
+                    buttons,
+                    left,
+                    right,
+                },
+                seconds,
+            ),
             Event::Text { value } => self.session.submit_text(value.as_deref()),
             Event::Profile {
                 online,
