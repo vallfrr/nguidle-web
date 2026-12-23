@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Publishing the image tries again when the registry has not yet seen a layer it has just received ("unknown blob").
+
 ## [0.4.4] - 2026-12-23
 
 - Use engine `v0.12.25`: a new card can be cast at once (it needed the game to be saved and loaded again), a save that cannot be written is announced, and the game uses about a fifth fewer processor instructions.
