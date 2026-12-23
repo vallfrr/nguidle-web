@@ -37,8 +37,12 @@ function enqueue(event) {
   if (pending.length < 96) pending.push(event);
 }
 
+// The page turns the game a quarter there: its x runs down the screen, its y from right to left.
+const upright = matchMedia("(orientation: portrait) and (pointer: coarse)");
+
 function point(event) {
   const rect = canvas.getBoundingClientRect();
+  if (upright.matches) return { x: (event.clientY - rect.top) / rect.height, y: (rect.right - event.clientX) / rect.width };
   return { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
 }
 
@@ -270,8 +274,9 @@ function fatal(message) {
 function applyResolution(width, height, fullscreen) {
   resolution = fullscreen ? null : [width, height];
   if (fullscreen && !document.fullscreenElement) {
-    surface.requestFullscreen?.().catch(() => {});
-  } else if (!fullscreen && document.fullscreenElement === surface) {
+    // the whole page: a full screen element loses its transform
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  } else if (!fullscreen && document.fullscreenElement) {
     document.exitFullscreen?.().catch(() => {});
   }
 }
@@ -311,15 +316,16 @@ function step(now, visible) {
     touch.inspecting = true;
     enqueue({ type: "move", ...touch.start });
   }
+  const [width, height] = upright.matches ? [rect.height, rect.width] : [rect.width, rect.height];
   const [maxWidth, maxHeight] = resolution ?? [4096, 2160];
-  const scale = Math.min(window.devicePixelRatio || 1, maxWidth / rect.width, maxHeight / rect.height);
+  const scale = Math.min(window.devicePixelRatio || 1, maxWidth / width, maxHeight / height);
   try {
     const rejected = engine.command(pending.splice(0, 96)).filter(reply => reply.error);
     if (rejected.length) {
       console.warn("Browser input rejected", rejected);
       notice(rejected[0].error);
     }
-    const info = engine.frame(Math.max(1, Math.round(rect.width * scale)), Math.max(1, Math.round(rect.height * scale)), dt, visible);
+    const info = engine.frame(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)), dt, visible);
     frameInfo = info;
     saveService.update(info, now);
     if (!gotFrame) stopLoading();

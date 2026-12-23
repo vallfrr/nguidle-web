@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- The game can be installed on a phone or a tablet (HTTPS address needed): it gets its own icon and opens full screen in landscape, without the browser's bars.
+- On a phone or a tablet the game is always in landscape: held upright, the picture is turned a quarter to use the whole screen. It stays clear of the notch, and a typed number is no longer cut at the top on a small screen.
+
 ## [0.4.8] - 2026-12-23
 
 - Use engine `v0.12.28`: a late save asks up to a third less of the processor.

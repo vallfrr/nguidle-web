@@ -60,7 +60,11 @@ the original files.
 
 ## Play and manage saves
 
-- Play in landscape on phones. Touch uses the same scene and pointer path
+- To install the game on a phone or a tablet, open its address over HTTPS, then
+  use "Install app" (Chrome) or Share, "Add to Home Screen" (Safari). It then
+  opens full screen, without the browser's bars. The server is still needed.
+- Phones and tablets always show the game in landscape:
+  held upright, the picture is turned a quarter. Touch uses the same scene and pointer path
   for taps and drags. A second finger during a tap sends a secondary click.
   Hold a finger in place to read the game's tooltip. Lift to keep it open,
   then tap elsewhere to dismiss it.

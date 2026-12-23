@@ -6,7 +6,24 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; overflow: hidden; }
-#surface { position: relative; width: 100vw; height: 100dvh; }
+/* Clear of a phone's notch and rounded corners. */
+#surface {
+  position: absolute;
+  top: env(safe-area-inset-top);
+  left: env(safe-area-inset-left);
+  width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
+  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+/* A phone or tablet held upright: the game stays in landscape, turned a quarter. Same query as `upright` in app.js. */
+@media (orientation: portrait) and (pointer: coarse) {
+  #surface {
+    left: calc(100vw - env(safe-area-inset-right));
+    width: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    height: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
+    transform: rotate(90deg);
+    transform-origin: 0 0;
+  }
+}
 #game { width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
 #game-text, #save-file { position: absolute; margin: 0; }
 #game-text {
@@ -16,7 +33,8 @@ html, body { margin: 0; overflow: hidden; }
   background: #fff;
   color: #000;
   padding: 0 .55em;
-  font: clamp(16px, 2.1dvh, 36px) Arial, sans-serif;
+  min-height: 1.8em;
+  font: clamp(16px, 2.1vmin, 36px) Arial, sans-serif;
 }
 #save-file { opacity: 0; cursor: pointer; }
 #loading { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
