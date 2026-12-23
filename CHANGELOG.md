@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.4.14] - 2026-12-24
+
+- Use engine `v0.12.34`: the crown of a boss no longer covers its name; in console mode, the texts of Learn start at their top with their first line whole, and a page with nothing to read shows no scroll bar.
+
 ## [0.4.13] - 2026-12-23
 
 - Use engine `v0.12.33`: in console mode, long texts scroll to their end, each tab opens at its top, and the rows of the Steam achievements are evenly spaced.
