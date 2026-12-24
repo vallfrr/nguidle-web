@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- On a phone, the game takes the whole screen below the notch, down to the bottom edge. Installed on an iPhone, it left a wide black strip there. Lying down, only the side of the notch is left free.
+
 ## [0.4.19] - 2026-12-24
 
 - Use engine `v0.12.39`: in console mode, at the 100 % scale, the Adventure log fills its frame, the MacGuffin bonuses scroll and the Item Daycare no longer shows a stray scroll bar, and thin border lines are drawn whole.

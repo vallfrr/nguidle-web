@@ -6,20 +6,21 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; overflow: hidden; }
-/* Clear of a phone's notch and rounded corners. */
+/* The whole screen, clear of a phone's notch: at the left when lying down, at the right when turned the other way (app.js). */
 #surface {
   position: absolute;
   top: env(safe-area-inset-top);
   left: env(safe-area-inset-left);
-  width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
-  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  width: calc(100vw - env(safe-area-inset-left));
+  height: calc(100dvh - env(safe-area-inset-top));
 }
+.notch-right #surface { left: 0; width: calc(100vw - env(safe-area-inset-right)); }
 /* A phone or tablet held upright: the game stays in landscape, turned a quarter. Same query as `upright` in app.js. */
 @media (orientation: portrait) and (pointer: coarse) {
   #surface {
-    left: calc(100vw - env(safe-area-inset-right));
-    width: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    height: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
+    left: 100vw;
+    width: calc(100dvh + var(--missing, 0px) - env(safe-area-inset-top));
+    height: 100vw;
     transform: rotate(90deg);
     transform-origin: 0 0;
   }

@@ -40,6 +40,20 @@ function enqueue(event) {
 // The page turns the game a quarter there: its x runs down the screen, its y from right to left.
 const upright = matchMedia("(orientation: portrait) and (pointer: coarse)");
 
+// Installed on an iPhone, the page is told a height without the status bar although it starts under it: the strip that
+// goes missing at the bottom is given back.
+function fitScreen() {
+  const root = document.documentElement;
+  root.classList.toggle("notch-right", screen.orientation?.type === "landscape-secondary");
+  const missing = screen.height - innerHeight;
+  const notch = parseFloat(getComputedStyle(canvas.parentElement).top);
+  const short = navigator.standalone && upright.matches && notch > 0 && Math.abs(missing - notch) <= 2;
+  root.style.setProperty("--missing", `${short ? missing : 0}px`);
+}
+fitScreen();
+window.addEventListener("resize", fitScreen);
+screen.orientation?.addEventListener("change", fitScreen);
+
 function point(event) {
   const rect = canvas.getBoundingClientRect();
   if (upright.matches) return { x: (event.clientY - rect.top) / rect.height, y: (rect.right - event.clientX) / rect.width };
