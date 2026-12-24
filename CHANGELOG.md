@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.4.15] - 2026-12-24
+
+- Use engine `v0.12.35`: in console mode, the scroll bar of a page that does not move (Learn, Challenges, Stat Breakdowns) no longer disappears, and the side buttons of the Info and Beards pages stand off the frame.
+
 ## [0.4.14] - 2026-12-24
 
 - Use engine `v0.12.34`: the crown of a boss no longer covers its name; in console mode, the texts of Learn start at their top with their first line whole, and a page with nothing to read shows no scroll bar.
