@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.4.17] - 2026-12-24
+
+- Use engine `v0.12.37`: in console mode, a long list of MacGuffin bonuses scrolls with the right stick, and the Item Daycare no longer shows the scroll bar of the list behind it.
+
 ## [0.4.16] - 2026-12-24
 
 - Use engine `v0.12.36`: in console mode, a long list of Equipment Bonuses in the inventory scrolls with the right stick, and each value of Misc. Stats stays next to its label.
