@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.4.16] - 2026-12-24
+
+- Use engine `v0.12.36`: in console mode, a long list of Equipment Bonuses in the inventory scrolls with the right stick, and each value of Misc. Stats stays next to its label.
+
 ## [0.4.15] - 2026-12-24
 
 - Use engine `v0.12.35`: in console mode, the scroll bar of a page that does not move (Learn, Challenges, Stat Breakdowns) no longer disappears, and the side buttons of the Info and Beards pages stand off the frame.
