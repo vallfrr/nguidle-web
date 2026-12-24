@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.4.20] - 2026-12-24
+
+- Use engine `v0.12.40`: in console mode, the list of offline gains scrolls to its end, the Adventure log keeps its frame and its light background at every scale, and the credits of the title screen stay off the frame.
+
 - On a phone, the game takes the whole screen below the notch, down to the bottom edge. Installed on an iPhone, it left a wide black strip there. Lying down, only the side of the notch is left free.
 
 ## [0.4.19] - 2026-12-24
