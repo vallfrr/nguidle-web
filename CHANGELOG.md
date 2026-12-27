@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.4.21] - 2026-12-27
+
+- Use engine `v0.12.42`: AutoAdvance of Basic Training now works during time away: the next skills open and train as they would with the game left open.
+
 ## [0.4.20] - 2026-12-24
 
 - Use engine `v0.12.40`: in console mode, the list of offline gains scrolls to its end, the Adventure log keeps its frame and its light background at every scale, and the credits of the title screen stay off the frame.
