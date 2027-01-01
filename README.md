@@ -1,155 +1,200 @@
-# nguidle-web
+<p align="center">
+  <img src="docs/img/desktop.png" alt="The Adventure page of NGU Idle in a browser" width="100%">
+</p>
 
-Self-hosted browser port of [nguidle-rust](https://github.com/vallfrr/nguidle-rust).
-Each browser tab runs the shared Unity-compatible Rust engine and CIL
-interpreter in WebAssembly, with the desktop scene, UI and WebGL rendering.
-The server delivers the build and stores a personal save profile.
+# NGU Idle for the web
 
-## Docker Compose
+Host NGU Idle on your own server and play the same game from any browser: computer, phone or tablet.
 
-1. Copy your Steam Windows 1.260 `NGU IDLE` folder (the one that contains `NGUIdle.exe` and
-   `NGUIdle_Data`) to the server.
-2. Download [`compose.yaml`](compose.yaml) into that folder. Nothing else is needed.
-3. In that folder, run `docker compose up -d` and open `http://<server address>:8080` when the
-   service is healthy.
+It runs the original code of **your own copy** of NGU Idle with [nguidle-rust](https://github.com/vallfrr/nguidle-rust). The game runs in the browser. The server keeps your saves.
 
-Every setting is in `compose.yaml` with its default after `:-`; edit it there. To keep the game
-elsewhere, change the default of `NGU_GAME_DATA`. To update, run `docker compose pull` and then
-`docker compose up -d`. To build the image from a checkout instead, run
-`docker compose -f compose.yaml -f compose.build.yaml up --build`.
+**[Download `compose.yaml`](compose.yaml)** · [PC version](https://github.com/vallfrr/nguidle-rust) · [PS Vita version](https://github.com/vallfrr/nguidle-vita)
 
-The container checks 115 SHA-256 hashes on the read-only game mount,
-validates a private snapshot, extracts the assets and builds the WebAssembly
-module. It waits if the installation is incomplete or unsupported. Follow
-progress with `docker compose logs -f game`. An update prepares the game again
-once and removes the copy prepared by the previous version.
+**On this page:** [What you need](#what-you-need) · [Install](#install) · [Access and security](#access-and-security) · [Play](#play) · [Saves](#saves) · [Settings](#settings) · [Status](#status) · [Problems](#problems) · [Build from source](#build-from-source)
 
-The saves are in the `saves` folder next to `compose.yaml` (`NGU_SAVES`), owned by
-the owner of the game folder. Stopping, removing or updating the container,
-`docker compose down -v` and a power cut leave it intact. When the game saves, the
-server first copies the profile to `saves/backups/`, once every 6 hours, and keeps the
-last 56 copies. Copy the `saves` folder to back it up, or export individual saves
-in the game. To restore a copy, run `docker compose stop`, delete
-`saves/browser-profile.sqlite3-wal` and `saves/browser-profile.sqlite3-shm` if they
-exist, copy that file over `saves/browser-profile.sqlite3` and run `docker compose start`.
-There is one autosave: when another game takes it, the previous one stays at
-`/before-load.txt` on the game's address and can be imported into an empty slot. The
-`build-cache` volume only holds generated files and is rebuilt if deleted. Set
-`NGU_FETCH_MILESTONE_ICONS=0` to skip the optional icon downloads. Achievement
-names and conditions remain available.
+> [!WARNING]
+> There is no password. Anyone who can open the page can play and change your saves. Never open its port to the internet. See [Access and security](#access-and-security).
 
-## Local Windows preview
+## What you need
 
-Install Python 3.11 or later, npm, Git and Rustup. The launcher builds the
-engine's preparation program and prepares the assets from the game installation. Use `-Assets` to reuse compatible
-prepared data if you already have them. The toolchain file selects the
-required WebAssembly target.
+- [NGU Idle on Steam](https://store.steampowered.com/app/1147690/NGU_IDLE/) (free), Windows version **1.260**. No other version works.
+- A computer or server that stays on, x86-64, with [Docker](https://docs.docker.com/get-started/get-docker/) and Compose.
+- A recent browser with WebGL.
 
-```powershell
-$gameData = Read-Host 'Path to the NGU IDLE folder'
-.\start-local.ps1 -GameData $gameData
+## Install
+
+1. Copy your Steam `NGU IDLE` folder to the server. It is the folder with `NGUIdle.exe` and `NGUIdle_Data`.
+2. Put [`compose.yaml`](compose.yaml) in that folder.
+3. In that folder, run:
+
+   ```sh
+   docker compose up -d
+   ```
+
+4. Open `http://<server address>:8080`.
+
+The first start checks the game and prepares it. To follow it, run `docker compose logs -f game`.
+
+### Updating
+
+```sh
+docker compose pull
+docker compose up -d
 ```
 
-The launcher builds to `build/wasm` and packages to `work/prepared/web`
-in the workspace. New profiles go under `work/saves/web`. The launcher
-automatically reuses an existing `out/profile`. Use `-Runtime` for an
-existing WASM build and `-Save` to choose a different
-profile. To migrate numbered saves from an earlier web profile, point
-`-Save` there. On its first start SQLite imports those saves and preserves
-the original files.
+Your saves stay. Reload the page if it was open.
 
-## Play and manage saves
+### Uninstalling
 
-- To install the game on a phone or a tablet, open its address over HTTPS, then
-  use "Install app" (Chrome) or Share, "Add to Home Screen" (Safari). It then
-  opens full screen, without the browser's bars. The server is still needed.
-- Phones and tablets always show the game in landscape:
-  held upright, the picture is turned a quarter. Touch uses the same scene and pointer path
-  for taps and drags. A second finger during a tap sends a secondary click.
-  Hold a finger in place to read the game's tooltip. Lift to keep it open,
-  then tap elsewhere to dismiss it.
-  The resolution choices limit rendering resolution in the browser viewport.
-  On a computer, click the game to give it keyboard
-  focus. F1 switches between game shortcuts and focus navigation.
-- The D-pad or left stick moves focus on standard gamepads. The south
-  button activates, the east button goes back and the right stick scrolls.
-  A short press on a shoulder changes menu. **Settings → Console Mode**
-  makes everything larger for a screen seen from a distance and gives the
-  gamepad the controls of the Vita version: hold the left shoulder for the
-  menu list, the right one for shortcuts, the north button for information.
-- **Create New Game** asks for a numbered slot. **Load Autosave** opens the
-  last server autosave. In **Load Game**, select an empty slot to use
-  **Import Save File** or drop a save onto the game. Select a filled slot
-  to use **Export Save**.
-- **Save Game → Export Current Game** downloads live progress during
-  gameplay, including during a connection outage. During an outage the
-  game keeps running in the browser and shows **Save server unavailable**
-  in the autosave area. Opening a saved game requires the save server.
-- The active game autosaves about every 30 seconds, also while its tab is
-  hidden, and at once when you leave the tab. Opening a save that another device is playing moves it here: the
-  other device saves, leaves and shows **Playing on another device**
-  (reload it to take the save back). A device that does not answer (asleep,
-  offline) loses the save after 10 seconds and keeps only its last autosave.
-- Like the original with **Run In Background**, the game keeps playing when
-  its tab is hidden or its window minimised. A page cannot stop a computer
-  from sleeping, a phone from pausing its browser, or a browser from
-  unloading a tab under memory pressure: for that time, the shared engine
-  applies the game's offline progress when the page runs again, as it does
-  when opening a save.
+Run `docker compose down -v`. The `saves` folder stays: delete it yourself if you no longer want it.
 
-## LAN and personal reverse proxy
+## Access and security
 
-The service has no password: anyone who can reach it can play and change the
-saves. Never forward its port to the internet. To play away from home, the
-simplest safe choice is [Tailscale](https://tailscale.com) on the server and
-on each device, then open `http://<server Tailscale IP>:8080`.
+| You want to play | Do this |
+|:--|:--|
+| At home | Nothing more: open `http://<server address>:8080` |
+| Away from home | Install [Tailscale](https://tailscale.com) on the server and on your devices, then open `http://<server Tailscale IP>:8080` |
+| With your own domain | Use a reverse proxy with HTTPS **and a password**, as below |
+| On this computer only | Set `NGU_BIND_ADDRESS` to `127.0.0.1` |
 
-Compose listens on all interfaces by default. To limit it, set `NGU_BIND_ADDRESS`
-(or `-BindAddress` in the launcher, which defaults to loopback) to one interface
-address, or `127.0.0.1` for this computer only. Clients that can reach the service share the personal profile.
-The server answers IP addresses, `localhost` and single-word names such as
-`http://nas:8080`. Add any other name, such as a domain, to `NGU_HOSTNAMES`
-in `compose.yaml` (comma-separated). This stops a foreign website from reaching the
-saves through your browser (DNS rebinding). For a personal domain,
-configure TLS and access control in Nginx and preserve the incoming Host.
-The server warns at startup when the published address is outside loopback.
-The HTTP origin check does not authenticate users. Keep the backend bound
-to loopback when a reverse proxy provides access control.
+One server is one player: everyone who opens it shares the same saves. For two players, run two copies, each with its own folder and port.
+
+### Reverse proxy
+
+Add your domain to `NGU_HOSTNAMES` in `compose.yaml`, or the server refuses it. This protects your saves from other websites. Then, for Nginx:
 
 ```nginx
 location / {
+    auth_basic "NGU Idle";
+    auth_basic_user_file /etc/nginx/.htpasswd;
     client_max_body_size 33m;
     proxy_pass http://127.0.0.1:8080;
     proxy_set_header Host $http_host;
 }
 ```
 
-## Verification
+Set `NGU_BIND_ADDRESS` to `127.0.0.1`, so the only way in is the proxy.
 
-Install Just 1.43.0, Python 3.11 or later, Node.js 22 and Rustup. Install
-Ruff with `python -m pip install ruff==0.11.13`. Run `just check` to
-verify the engine pin, build WebAssembly and test both the save server
-and the client lease behavior. The tests use synthetic data and do not
-need the Steam installation. The service tests use temporary profiles in
-`out/`. For the separate browser check, install Playwright and Chromium, start a
-separate host with an empty profile, and supply a compatible save fixture.
+## Play
 
-```sh
-python tests/browser_smoke.py --url http://127.0.0.1:8081 --fixture /path/to/save.txt
-```
+### On a computer
 
-The acceptance test exercises named creation, in-game import, offline
-export, server writes, timed autosave, and a handoff to a landscape touch
-viewport. It writes screenshots under `out/verify-browser/`.
-Run `tests/browser_hover.py` against an isolated server using a runtime
-compiled with `-p ngu-browser --features audit` and an unlocked save fixture.
+Click the game to use the keyboard. The mouse and the keyboard work as in the original. **F1** switches to moving the selection with the arrows. Controllers work too:
 
-The browser's in-memory save files use timestamp hooks in `public/engine.js`.
-They wrap `stat()` and `fd_pwrite()` from the pinned `@bjorn3/browser_wasi_shim`
-dependency. When changing that version, rerun the browser save flow and
-verify that both existing timestamps and newly written ones reach the game.
+| Button | Action |
+|:--|:--|
+| **D-pad / left stick** | Move the selection |
+| **A / Cross** | Press |
+| **B / Circle** | Back |
+| **Right stick** | Scroll |
+| **L / R** | Previous / next menu |
+
+**Settings > Console Mode** makes everything larger and gives the controller the [PS Vita controls](https://github.com/vallfrr/nguidle-vita#controls).
+
+### On a phone or a tablet
+
+<p align="center">
+  <img src="docs/img/phone.png" alt="The Yggdrasil page in the shape of a phone screen" width="80%">
+</p>
+
+| Gesture | Action |
+|:--|:--|
+| Tap, drag | Left click, drag |
+| Hold one finger | Read the information of a control. Tap elsewhere to close it |
+| Hold one finger, touch with a second | Right click |
+
+The game is always in landscape. Held upright, the picture turns by a quarter.
+
+To install it like an app, open the page over HTTPS, then use **Install app** (Chrome) or **Share > Add to Home Screen** (Safari). It opens full screen and still needs the server.
+
+### When you leave
+
+- The game keeps running in a hidden tab, as the original does in the background.
+- If the browser or the computer sleeps, you get the game's offline progress when you come back.
+- If you open a save on a second device, the first one saves and stops with **Playing on another device**. Reload it to take the save back.
+- If the server goes down, the game keeps running and shows **Save server unavailable**. You can still use **Save Game > Export Current Game**.
+
+## Saves
+
+The game saves every 30 seconds and when you leave the tab. There is one autosave and five numbered slots. They are normal NGU Idle saves, so you can move them between Steam, PC, web and PS Vita.
+
+| To | Do this |
+|:--|:--|
+| Bring a save | **Load Game**, select an empty slot, **Import Save File** |
+| Take a save out | **Load Game**, select it, **Export Save** |
+| Take the game being played | **Save Game > Export Current Game** |
+
+Your Steam save is `%USERPROFILE%\AppData\LocalLow\NGU Industries\NGU Idle\NGUSaveSteam.txt`. To go back, click **Load Game** in the Steam version and choose the exported file.
+
+### Backups
+
+Everything is in the `saves` folder, next to `compose.yaml`. The server also puts a copy in `saves/backups` at most every 6 hours and keeps the last 56.
+
+To restore one:
+
+1. Run `docker compose stop`.
+2. In `saves`, delete `browser-profile.sqlite3-wal` and `browser-profile.sqlite3-shm` if they exist.
+3. Copy the backup over `browser-profile.sqlite3`.
+4. Run `docker compose start`.
+
+If another game replaced your autosave, the previous one is at `http://<server address>:8080/before-load.txt`. Import it into an empty slot.
+
+## Settings
+
+They are all in `compose.yaml`. Change the value after `:-`, then run `docker compose up -d`.
+
+| Setting | Default | Use |
+|:--|:--|:--|
+| `NGU_PORT` | `8080` | Port of the page |
+| `NGU_BIND_ADDRESS` | `0.0.0.0` | Address that answers. `127.0.0.1` for this computer only |
+| `NGU_HOSTNAMES` | empty | Your domain names, separated by commas |
+| `NGU_GAME_DATA` | `.` | The `NGU IDLE` folder |
+| `NGU_SAVES` | `./saves` | The saves folder |
+| `NGU_MEMORY_LIMIT` | `4g` | Memory the container may use |
+| `NGU_FETCH_MILESTONE_ICONS` | `1` | `0` to not download the icons of the Steam achievements |
+| `NGU_VERSION` | `latest` | A version to stay on, for example `v0.4.21` |
+
+## Status
+
+| Area | State |
+|:--|:--|
+| Game | Every menu works, on saves from a new game to Sadistic |
+| Browsers | Tested with Chromium, Firefox and WebKit (Safari's engine) |
+| Phones | Made to help out away from a computer. The texts are small on a small screen |
+
+Two gains of time away are closer to what the running game gives than in the original: augments, and AutoAdvance in Basic Training. Steam is not connected: achievements are kept in the game and do not unlock on your Steam account.
+
+## Problems
+
+| Symptom | Fix |
+|:--|:--|
+| The log repeats "Waiting for a complete, supported Steam Windows 1.260 installation" | A game file is missing or the version is wrong. Copy the whole `NGU IDLE` folder again, after **Verify integrity** in Steam. |
+| The page does not open | Wait for the end of the first start: `docker compose ps` must say `healthy`. |
+| It works with the IP address but not with your domain | Add the domain to `NGU_HOSTNAMES`. |
+| "Playing on another device" | The save is open elsewhere. Reload the page to take it back. |
+| "Save server unavailable" | The server or the network is down. Do not close the page: export the game first if it lasts. |
+| Something else | Open an [issue](https://github.com/vallfrr/nguidle-web/issues) with the output of `docker compose logs game`. |
+
+## Build from source
+
+You do not need this to play. See [docs/BUILDING.md](docs/BUILDING.md) for the build, the Windows preview and the tests, and [ARCHITECTURE.md](ARCHITECTURE.md) for the code.
 
 ## License
 
-GPL-3.0. Supply the game data from your own installation. Game data and
-saves stay outside the repository.
+The code is under the **GNU General Public License v3.0**. See [LICENSE](LICENSE). It does not cover NGU Idle or its art.
+
+## Legal
+
+NGU Idle belongs to 4G (somethingggg). This project is not affiliated with or endorsed by 4G or Valve.
+
+- No game file is included in this repository or in the downloads. The port only works with your own copy of the game, and checks it before doing anything.
+- Your original game folder is only read, never changed.
+- The screenshots show the game running in the port. The art in them belongs to its authors.
+- Please do not ask for game files in the issues.
+
+## Credits
+
+- **NGU Idle**: 4G (somethingggg), with most of the art by Musluk. If you like the game, support its author.
+- **Port and engine**: [vallfrr](https://github.com/vallfrr), with AI tools for most of the code.
+- **Libraries**: [browser_wasi_shim](https://github.com/bjorn3/browser_wasi_shim) by bjorn3.
+- **Testing**: the friends who play it and report what breaks.
