@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/desktop.png" alt="The Adventure page of NGU Idle in a browser" width="100%">
+  <img src="docs/img/logo.png" alt="NGU Idle" width="100%">
 </p>
 
 # NGU Idle for the web
@@ -78,6 +78,10 @@ Set `NGU_BIND_ADDRESS` to `127.0.0.1`, so the only way in is the proxy.
 ## Play
 
 ### On a computer
+
+<p align="center">
+  <img src="docs/img/desktop.png" alt="The Adventure page in a browser" width="80%">
+</p>
 
 Click the game to use the keyboard. The mouse and the keyboard work as in the original. **F1** switches to moving the selection with the arrows. Controllers work too:
 
@@ -189,7 +193,7 @@ NGU Idle belongs to 4G (somethingggg). This project is not affiliated with or en
 
 - No game file is included in this repository or in the downloads. The port only works with your own copy of the game, and checks it before doing anything.
 - Your original game folder is only read, never changed.
-- The screenshots show the game running in the port. The art in them belongs to its authors.
+- The logo, the banner and the art in the screenshots belong to their authors.
 - Please do not ask for game files in the issues.
 
 ## Credits
