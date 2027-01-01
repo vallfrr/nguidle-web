@@ -191,7 +191,7 @@ The code is under the **GNU General Public License v3.0**. See [LICENSE](LICENSE
 
 NGU Idle belongs to 4G (somethingggg). This project is not affiliated with or endorsed by 4G or Valve.
 
-- No game file is included in this repository or in the downloads. The port only works with your own copy of the game, and checks it before doing anything.
+- The game is not included in this repository or in the downloads. Only a few of its interface images are, for the added screens: borders, buttons and a background. The port only works with your own copy of the game, and checks it before doing anything.
 - Your original game folder is only read, never changed.
 - The logo, the banner and the art in the screenshots belong to their authors.
 - Please do not ask for game files in the issues.
